@@ -73,6 +73,9 @@ permanently disconnected. The whole point is real, connected, adoptable devices.
   CI service, and the integration suite.
 - [Protocol spec](docs/PROTOCOL.md) — the wire-level UniFi device protocol
   (inform and L2 discovery), for reusing or porting it to other firmware.
+- [Compatibility](docs/COMPATIBILITY.md) — what the `inform` and `discovery`
+  packages and the herder protocol promise, and which changes bump the minor
+  version.
 - [Design](docs/DESIGN.md) — architecture, and how it plugs into go-unifi and the
   Terraform provider.
 

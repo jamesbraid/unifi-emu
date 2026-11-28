@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -54,6 +55,12 @@ type dockerITest struct {
 	sinkLive bool
 	mu       sync.Mutex
 	informs  []map[string]any
+
+	// runIDs are the herder runs this test started, in process or as a
+	// child. The daemon may be shared with other herders, so checks for
+	// leftover containers are scoped to these runs rather than to the
+	// herder label every run carries.
+	runIDs []string
 }
 
 func newDockerITest(t *testing.T) *dockerITest {
@@ -136,8 +143,17 @@ func (it *dockerITest) startInformSink() {
 		it.mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	})}
-	go server.Serve(listener)
-	it.t.Cleanup(func() { _ = server.Close() })
+	// Serve only returns ErrServerClosed once Close is called; anything else
+	// means the sink stopped recording early, and the test must say so
+	// rather than report missing informs as a device fault.
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	it.t.Cleanup(func() {
+		_ = server.Close()
+		if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+			it.t.Errorf("inform sink stopped serving: %v", err)
+		}
+	})
 	it.informURL = "http://" + listener.Addr().String() + "/inform"
 	it.sinkLive = true
 }
@@ -184,6 +200,7 @@ func (it *dockerITest) runHerder(request string, opts ...func(*Options)) (int, [
 	for _, opt := range opts {
 		opt(&options)
 	}
+	it.trackRun(runID)
 	it.t.Cleanup(func() { it.removeRunContainers(runID) })
 	exit := Run(it.ctx, options)
 	return exit, parseEvents(it.t, stdout.String()), stderr.String()
@@ -251,6 +268,23 @@ func (it *dockerITest) imageDigest(ref string) string {
 	return ""
 }
 
+func (it *dockerITest) trackRun(runID string) {
+	it.t.Helper()
+	if runID == "" {
+		it.t.Errorf("a herder run reported no run id, so its containers cannot be checked")
+		return
+	}
+	it.mu.Lock()
+	defer it.mu.Unlock()
+	it.runIDs = append(it.runIDs, runID)
+}
+
+func (it *dockerITest) trackedRuns() []string {
+	it.mu.Lock()
+	defer it.mu.Unlock()
+	return append([]string(nil), it.runIDs...)
+}
+
 func (it *dockerITest) removeRunContainers(runID string) {
 	listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
 		All: true, Filters: make(client.Filters).Add("label", labelRun+"="+runID),
@@ -266,14 +300,10 @@ func (it *dockerITest) removeRunContainers(runID string) {
 // assertNoRunContainers proves the herder left nothing labelled behind, and
 // that the caller's own network survived.
 func (it *dockerITest) assertNoRunContainers() {
-	listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
-		All: true, Filters: make(client.Filters).Add("label", labelHerder+"=true"),
-	})
-	if err != nil {
-		return
-	}
-	if len(listed.Items) > 0 {
-		it.t.Errorf("%d herder-labelled container(s) survived the test", len(listed.Items))
+	for _, runID := range it.trackedRuns() {
+		if n := it.runContainerCount(runID); n > 0 {
+			it.t.Errorf("%d container(s) from run %s survived the test", n, runID)
+		}
 	}
 	if _, err := it.api.NetworkInspect(context.Background(), it.network, client.NetworkInspectOptions{}); err != nil {
 		it.t.Errorf("the caller-owned network did not survive: %v", err)
@@ -624,13 +654,15 @@ func TestDockerPostReadyExitFailsTheRunAndRemovesEveryContainer(t *testing.T) {
 }
 
 func (it *dockerITest) killOneDeviceContainer() {
-	listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
-		All: true, Filters: make(client.Filters).Add("label", labelHerder+"=true"),
-	})
-	if err != nil || len(listed.Items) == 0 {
-		return
+	for _, runID := range it.trackedRuns() {
+		listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
+			All: true, Filters: make(client.Filters).Add("label", labelRun+"="+runID),
+		})
+		if err == nil && len(listed.Items) > 0 {
+			_ = exec.Command("docker", "kill", listed.Items[0].ID).Run()
+			return
+		}
 	}
-	_ = exec.Command("docker", "kill", listed.Items[0].ID).Run()
 }
 
 type writerFuncT struct {
@@ -696,8 +728,8 @@ func TestDockerAPreReadyDeviceDeathRemovesEveryContainer(t *testing.T) {
 	// caller-owned network did.
 }
 
-// killWhenItAppears kills the container carrying the given request-index label
-// the moment it exists, then returns.
+// killWhenItAppears kills this test's container carrying the given
+// request-index label the moment it exists, then returns.
 func (it *dockerITest) killWhenItAppears(devices string, stop <-chan struct{}) {
 	for {
 		select {
@@ -705,12 +737,14 @@ func (it *dockerITest) killWhenItAppears(devices string, stop <-chan struct{}) {
 			return
 		default:
 		}
-		listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
-			All: true, Filters: make(client.Filters).Add("label", labelDevices+"="+devices),
-		})
-		if err == nil {
-			for _, c := range listed.Items {
-				_ = exec.Command("docker", "kill", c.ID).Run()
+		for _, runID := range it.trackedRuns() {
+			listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
+				All: true, Filters: make(client.Filters).
+					Add("label", labelRun+"="+runID).
+					Add("label", labelDevices+"="+devices),
+			})
+			if err == nil && len(listed.Items) > 0 {
+				_ = exec.Command("docker", "kill", listed.Items[0].ID).Run()
 				return
 			}
 		}
@@ -760,6 +794,8 @@ func TestDockerForegroundProcessContract(t *testing.T) {
 	if started["event"] != "started" {
 		t.Fatalf("first event = %#v, want started", started)
 	}
+	runID, _ := started["run_id"].(string)
+	it.trackRun(runID)
 	if err := decoder.Decode(&ready); err != nil {
 		t.Fatalf("read ready: %v", err)
 	}
@@ -860,6 +896,7 @@ func (it *dockerITest) startChild(request string, args ...string) *child {
 		it.t.Fatalf("read started: %v", err)
 	}
 	c.runID, _ = started["run_id"].(string)
+	it.trackRun(c.runID)
 	if err := c.events.Decode(&ready); err != nil {
 		it.t.Fatalf("read ready: %v", err)
 	}

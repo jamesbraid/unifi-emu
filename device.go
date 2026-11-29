@@ -53,6 +53,9 @@ type DeviceSpec struct {
 	// allocates identities up front (the device-container herder) has
 	// already chosen the serial and has to see the same one come back:
 	// a MAC-derived serial would silently disagree with its own records.
+	// At most 12 characters: Network 11 stores the serial in a
+	// varchar(12) column, and one longer record halts the console's
+	// upgrade migration.
 	Serial       string `json:"serial" yaml:"serial"`
 	Type         string `json:"type" yaml:"type"`
 	Model        string `json:"model" yaml:"model"`
@@ -140,6 +143,11 @@ type device struct {
 	lastMgmt string
 }
 
+// SerialMax is the longest serial a device may report. A real UniFi serial
+// is 12 characters (the MAC's hex digits), and Network 11 stores it in a
+// varchar(12) column.
+const SerialMax = 12
+
 func newDevice(spec DeviceSpec, informURL string) (*device, error) {
 	profile, ok := modelRegistry[spec.Model]
 	if !ok {
@@ -151,6 +159,13 @@ func newDevice(spec DeviceSpec, informURL string) (*device, error) {
 	}
 	if len(hw) != 6 {
 		return nil, fmt.Errorf("bad MAC %q: want a 6-byte address, got %d bytes", spec.MAC, len(hw))
+	}
+	if len(spec.Serial) > SerialMax {
+		// Network 10 stores a longer serial without complaint, so the
+		// device adopts and works; Network 11 then refuses the record and
+		// halts the console's upgrade on it. Refuse it here, where the
+		// caller can still fix it.
+		return nil, fmt.Errorf("bad serial %q: %d characters, want at most %d", spec.Serial, len(spec.Serial), SerialMax)
 	}
 	if spec.Type == "" {
 		spec.Type = profile.Type

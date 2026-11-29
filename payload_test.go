@@ -247,6 +247,21 @@ func TestNewDeviceRejectsUnknownModel(t *testing.T) {
 	}
 }
 
+// A serial longer than 12 characters adopts on Network 10 and then halts
+// the console's upgrade to Network 11, which stores it in a varchar(12).
+// Refuse it when the device is built; 12 exactly is a real serial's length.
+func TestNewDeviceRejectsSerialOverTwelve(t *testing.T) {
+	spec := DeviceSpec{MAC: "00:15:6d:00:00:09", Model: "USM8P", Serial: "0123456789ABC"}
+	if _, err := newDevice(spec, testInformURL); err == nil {
+		t.Fatal("newDevice with a 13-character serial: want error, got nil")
+	}
+	spec.Serial = "0123456789AB"
+	d := mustDevice(t, spec)
+	if got := decodePayload(t, d)["serial"]; got != spec.Serial {
+		t.Errorf("serial = %v, want %q", got, spec.Serial)
+	}
+}
+
 // An explicit Type that contradicts the model profile builds an
 // incoherent device (ugw identity with usw payload tables); reject it
 // instead of letting a typo'd -type flag inform nonsense.

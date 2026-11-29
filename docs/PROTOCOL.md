@@ -106,6 +106,12 @@ adopted, and on device type once adopted.
 `_default_key` (both `true` until adopted), `state` (`1` while pending),
 `fw_caps`, `isolated`, `locating`, `selfrun_beacon`.
 
+`serial` is at most 12 characters. Real devices send the MAC's 12 hex digits,
+upper case with no separators. Network 11 stores the serial in a `varchar(12)`
+column, so a longer one adopts and works on Network 10 and then halts the
+console's upgrade to 11: the migration stops at the first device record it
+cannot insert.
+
 A device that runs the newer UDAPI config plane also sends `udapi_version` (an
 object, `{"version": "<schema version>"}`) and `udapi_caps` (an int bitmap) on
 every inform, adopted or not. **The two must go out together, never one without

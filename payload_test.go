@@ -319,7 +319,17 @@ func TestModelRegistryPayloads(t *testing.T) {
 			}
 			switch profile.Type {
 			case "uap":
-				table(t, m, "radio_table")
+				// A smart plug is an AP with outlets and no radios: its
+				// radio_table is present and empty, and its outlets are
+				// the thing it has to report.
+				if len(profile.Radios) == 0 && len(profile.Outlets) > 0 {
+					if _, ok := m["radio_table"].([]any); !ok {
+						t.Errorf("radio_table missing or not an array for smart plug %s", model)
+					}
+					table(t, m, "outlet_table")
+				} else {
+					table(t, m, "radio_table")
+				}
 				// vaps default to empty until provisioned (see
 				// TestAdoptedPayloadUAP); the key must still be present.
 				if _, ok := m["vap_table"].([]any); !ok {

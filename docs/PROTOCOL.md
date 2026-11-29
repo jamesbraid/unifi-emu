@@ -332,10 +332,13 @@ guessing:
    captured USP-PDU-Pro payload the four USB outlets (`outlet_caps: 1`) carry
    none of the four keys; the sixteen AC outlets (`outlet_caps: 3`) carry all
    four.
-3. **`outlet_caps` and `has_relay`/`has_metering` are disjoint in every real
-   payload.** `UP1`/`UP6` send the booleans and no `outlet_caps`; USP-PDU-Pro
-   and the UPS models send `outlet_caps` and no booleans. Consumers prefer the
-   booleans when present and fall back to the bitmap
+3. **The booleans travel with the class-bit encoding only.** `UP1`/`UP6` on
+   firmware 2.2.6.532 send `outlet_caps` with the class bits (65537 for an AC
+   outlet, 131073 for the strip's USB outlet) beside `has_relay`/`has_metering`;
+   older public captures of the same models show the booleans alone.
+   USP-PDU-Pro sends the small `outlet_caps` values with an `outlet_type` and no
+   booleans. Consumers prefer the booleans when present and fall back to the
+   bitmap
    ([aiounifi `outlet.py`](https://github.com/Kane610/aiounifi/blob/7154e750dd0f1c7415b9c390fb2053f251c13a92/aiounifi/models/outlet.py#L32-L66)),
    so sending both is harmless. Sending neither leaves both unknown, not false.
 

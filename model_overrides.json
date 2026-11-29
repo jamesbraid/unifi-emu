@@ -510,6 +510,12 @@
       },
       "source": "techspecs.ui.com networking-interface (fingerprint sku U7-Outdoor)"
     },
+    "UP1": {
+      "outlets": {
+        "standard": 1
+      },
+      "source": "one switchable AC outlet, no metering, reported as outlet_caps 65537 with has_relay true and has_metering false, as a UP1 on firmware 2.2.6.532 reports it to a Network 10.6.106 controller; the published device record carries no outlet map for it."
+    },
     "US624P": {
       "ports": {
         "multigig2.5": {

@@ -86,8 +86,8 @@ type Descriptor struct {
 	// USGCaps is the gateway feature bitmap. The controller offers every
 	// claimed feature against the device, so it carries only the two a
 	// real gateway on current firmware claims and this one can honour;
-	// the same two go out as has_* booleans, which the controller ORs
-	// back into the bitmap before storing it. Zero on anything that is
+	// the same two go out as has_* booleans, and the stored bitmap
+	// carries a feature claimed either way. Zero on anything that is
 	// not a gateway.
 	USGCaps int
 }

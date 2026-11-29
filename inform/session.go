@@ -134,9 +134,9 @@ func (s *Session) BuildPayload(now time.Time) []byte {
 		}
 		switch s.desc.Type {
 		case "ugw", "uxg":
-			// Whole numbers: these three are read with an integer
-			// accessor that parses a decimal integer, so "1.5"
-			// reads as 0 and the gateway looks idle.
+			// Whole numbers: these three must parse as decimal
+			// integers, so "1.5" is stored as 0 and the gateway
+			// looks idle.
 			m["system-stats"] = map[string]any{
 				"cpu": "2", "mem": "50", "uptime": strconv.FormatInt(uptime, 10),
 			}
@@ -148,9 +148,8 @@ func (s *Session) BuildPayload(now time.Time) []byte {
 			m["if_table"] = ifTable(s.desc)
 			m["network_table"] = networkTable(s.desc)
 			// usg_caps and the has_* booleans say the same thing twice, as
-			// a real gateway does: the controller ORs the booleans into the
-			// bitmap before storing it, so a feature can be claimed either
-			// way and the two must not disagree.
+			// a real gateway does: the stored bitmap carries a feature
+			// claimed either way, so the two must not disagree.
 			if s.desc.USGCaps != 0 {
 				m["usg_caps"] = s.desc.USGCaps
 				m["has_default_route_distance"] = s.desc.USGCaps&USGCapDefaultRouteDistance != 0

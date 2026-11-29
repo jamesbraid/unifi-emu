@@ -390,8 +390,7 @@ func uplinkMedia(desc Descriptor) string {
 }
 
 // mediaSpeed maps a model profile's media string to the negotiated speed the
-// interface reports. The controller reads speed with an integer accessor, so
-// these stay whole numbers.
+// interface reports. speed must be a whole number.
 func mediaSpeed(media string) int {
 	switch media {
 	case "10GbE", "SFP+":

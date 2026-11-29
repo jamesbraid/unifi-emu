@@ -781,21 +781,21 @@
         "version": "2.0.0",
         "caps": []
       },
-      "source": "the uxg line runs UniFiOS, whose shared capability-copy routine returns before storing anything when the device is on firmware >= 4.1.0 and reports an empty or absent udapi_version -- dropping if_table, uplink, port_table, the caps set and all of it silently. A non-empty udapi_version disarms that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is not on this path and sends no udapi_version."
+      "source": "the uxg line runs UniFiOS: a device on firmware >= 4.1.0 that reports an empty or absent udapi_version has none of its payload stored -- if_table, uplink, port_table, the caps set and all of it, silently. A non-empty udapi_version avoids that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is unaffected and sends no udapi_version."
     },
     "UXGA6AA": {
       "udapi": {
         "version": "2.0.0",
         "caps": []
       },
-      "source": "the uxg line runs UniFiOS, whose shared capability-copy routine returns before storing anything when the device is on firmware >= 4.1.0 and reports an empty or absent udapi_version -- dropping if_table, uplink, port_table, the caps set and all of it silently. A non-empty udapi_version disarms that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is not on this path and sends no udapi_version."
+      "source": "the uxg line runs UniFiOS: a device on firmware >= 4.1.0 that reports an empty or absent udapi_version has none of its payload stored -- if_table, uplink, port_table, the caps set and all of it, silently. A non-empty udapi_version avoids that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is unaffected and sends no udapi_version."
     },
     "UXGB": {
       "udapi": {
         "version": "2.0.0",
         "caps": []
       },
-      "source": "the uxg line runs UniFiOS, whose shared capability-copy routine returns before storing anything when the device is on firmware >= 4.1.0 and reports an empty or absent udapi_version -- dropping if_table, uplink, port_table, the caps set and all of it silently. A non-empty udapi_version disarms that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is not on this path and sends no udapi_version."
+      "source": "the uxg line runs UniFiOS: a device on firmware >= 4.1.0 that reports an empty or absent udapi_version has none of its payload stored -- if_table, uplink, port_table, the caps set and all of it, silently. A non-empty udapi_version avoids that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is unaffected and sends no udapi_version."
     },
     "UXGENT": {
       "udapi": {
@@ -811,7 +811,7 @@
         "version": "2.0.0",
         "caps": []
       },
-      "source": "the uxg line runs UniFiOS, whose shared capability-copy routine returns before storing anything when the device is on firmware >= 4.1.0 and reports an empty or absent udapi_version -- dropping if_table, uplink, port_table, the caps set and all of it silently. A non-empty udapi_version disarms that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is not on this path and sends no udapi_version."
+      "source": "the uxg line runs UniFiOS: a device on firmware >= 4.1.0 that reports an empty or absent udapi_version has none of its payload stored -- if_table, uplink, port_table, the caps set and all of it, silently. A non-empty udapi_version avoids that; caps stays empty so no capability (e.g. BGP) is falsely claimed. Only UXGENT additionally reports a routing capability. Legacy ugw (USG) is unaffected and sends no udapi_version."
     },
     "UXSDM": {
       "eth": {

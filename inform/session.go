@@ -178,8 +178,8 @@ func (s *Session) BuildPayload(now time.Time) []byte {
 			m["uplink"] = uplinkName(s.desc)
 		case "uap":
 			// The radio tables go out even when empty: a smart plug
-			// reports as an AP with no radios of its own, and the
-			// access-point path asks for them regardless. It sends no
+			// reports as an AP with no radios of its own, and a real one
+			// sends them empty rather than leaving them out. It sends no
 			// port or ethernet table, having no wired port to describe.
 			m["radio_table"] = radioTable(s.desc)
 			m["radio_table_stats"] = radioTableStats(s.desc)

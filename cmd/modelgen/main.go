@@ -259,6 +259,16 @@ func deriveLayout(m *catalogModel, meta deviceDBModel, o modelOverride) error {
 	case "usw", "usp":
 		m.Ports, err = switchMetadataPorts(meta, o)
 	case "uap":
+		// A smart plug or power strip reports as an access point, but it
+		// is a power device on a Wi-Fi uplink, not an AP: a real unit
+		// sends an empty radio_table and vap_table and no port or ethernet
+		// table. Its published radios carry a rate and no transmit power
+		// because they describe the link it joins, not radios it serves
+		// clients on, so deriving radios from them describes an AP that
+		// does not exist.
+		if hasCapability(meta, "SMART_POWER") {
+			break
+		}
 		m.Ports = accessPointPorts(m.Model)
 		m.Radios = metadataRadios(meta)
 	default:
@@ -269,7 +279,11 @@ func deriveLayout(m *catalogModel, meta deviceDBModel, o modelOverride) error {
 	}
 	// Outlets are derived for every type, not inside the switch above: the
 	// power lineup is spread across usw, uap, uxg and usp, so a model's
-	// outlet map is the only thing that says whether it has outlets.
+	// outlet map is the only thing that says whether it has outlets. An
+	// override restates the map for a model published without one.
+	if len(o.Outlets) > 0 {
+		meta.Outlets = o.Outlets
+	}
 	m.Outlets, err = deriveOutlets(meta)
 	if err != nil {
 		return err
@@ -584,7 +598,7 @@ func harvestModels(models map[string]deviceDBModel, display map[string]string, f
 		}
 		// accessPointPorts always yields a valid layout, so an AP without an
 		// eth override keeps its derived ports; record that it fell back.
-		if meta.Type == "uap" && (!hasOverride || o.Eth == nil) {
+		if meta.Type == "uap" && len(m.Ports) > 0 && (!hasOverride || o.Eth == nil) {
 			defaultedEth = append(defaultedEth, model)
 		}
 		sort.Slice(m.Ports, func(i, j int) bool { return m.Ports[i].PortIdx < m.Ports[j].PortIdx })
@@ -826,12 +840,16 @@ func switchMetadataPorts(meta deviceDBModel, o modelOverride) ([]catalogPort, er
 			poeCaps = 7
 		}
 		ports = append(ports, catalogPort{
-			IfName:   fmt.Sprintf("eth%d", idx-1),
-			Name:     fmt.Sprintf("Port %d", idx),
-			PortIdx:  idx,
-			Media:    mediaByIndex[idx],
-			PoECaps:  poeCaps,
-			IsUplink: idx == 1,
+			IfName:  fmt.Sprintf("eth%d", idx-1),
+			Name:    fmt.Sprintf("Port %d", idx),
+			PortIdx: idx,
+			Media:   mediaByIndex[idx],
+			PoECaps: poeCaps,
+			// The lowest-numbered port is the uplink. That is port 1 on
+			// every switch; it differs on a power device whose one
+			// network jack is numbered after its outlets on a shared
+			// faceplate, which would otherwise have no uplink at all.
+			IsUplink: idx == indexes[0],
 		})
 	}
 	return ports, nil
@@ -1072,7 +1090,9 @@ func validateModel(m *catalogModel) error {
 			o.Name = fmt.Sprintf("Outlet %d", o.Index)
 		}
 	}
-	if m.Type == "uap" && len(m.Radios) == 0 {
+	// A power device that reports as an AP has outlets and no radios; any
+	// other AP without a radio has nothing to describe it.
+	if m.Type == "uap" && len(m.Radios) == 0 && len(m.Outlets) == 0 {
 		return fmt.Errorf("model %s has no radios", m.Model)
 	}
 	radios := make(map[string]struct{}, len(m.Radios))

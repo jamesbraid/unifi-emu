@@ -272,3 +272,77 @@ func TestHWCapsOverrideKeepsTheOutletBit(t *testing.T) {
 		t.Errorf("no override changed hw_caps to %d", m.HWCaps)
 	}
 }
+
+// A power device's one network jack can be numbered after its outlets on a
+// shared faceplate. It is still the uplink: flagging port 1 only would leave
+// such a model with no uplink at all and keep it out of the catalogue.
+func TestOnlyPortIsTheUplinkWhateverItsIndex(t *testing.T) {
+	meta := deviceDBModel{Ports: map[string]json.RawMessage{"standard": json.RawMessage(`[29]`)}}
+	ports, err := switchMetadataPorts(meta, modelOverride{})
+	if err != nil {
+		t.Fatalf("switchMetadataPorts: %v", err)
+	}
+	if len(ports) != 1 || ports[0].PortIdx != 29 || !ports[0].IsUplink {
+		t.Fatalf("ports = %+v, want port 29 flagged as the uplink", ports)
+	}
+
+	// A switch keeps port 1 as its uplink, and only port 1.
+	meta = deviceDBModel{Ports: map[string]json.RawMessage{"standard": json.RawMessage(`8`)}}
+	ports, err = switchMetadataPorts(meta, modelOverride{})
+	if err != nil {
+		t.Fatalf("switchMetadataPorts: %v", err)
+	}
+	for _, p := range ports {
+		if p.IsUplink != (p.PortIdx == 1) {
+			t.Errorf("port %d is_uplink = %v", p.PortIdx, p.IsUplink)
+		}
+	}
+}
+
+// A smart plug is published as an access point with radios that carry a rate
+// and no transmit power. Real units report no radios and no wired port, so the
+// derivation gives it neither and lets its outlets describe it.
+func TestSmartPlugDerivesOutletsAndNoRadios(t *testing.T) {
+	meta := deviceDBModel{
+		Type:               "uap",
+		DeviceCapabilities: []string{"SMART_POWER", "ACCESS_POINT", "SMART_OUTLET", "MCU_BASED"},
+		Outlets:            map[string]json.RawMessage{"standard": json.RawMessage(`6`), "usb": json.RawMessage(`[7]`)},
+	}
+	meta.Radios = map[string]struct {
+		MaxPower int `json:"maxPower"`
+		Gain     int `json:"gain"`
+	}{"ng": {}, "na": {}}
+	m := catalogModel{Model: "UP6", ModelDisplay: "Strip", Type: "uap", Version: "2.2.6.532"}
+	if err := deriveLayout(&m, meta, modelOverride{}); err != nil {
+		t.Fatalf("deriveLayout: %v", err)
+	}
+	if len(m.Radios) != 0 || len(m.Ports) != 0 {
+		t.Errorf("radios = %+v, ports = %+v; want neither", m.Radios, m.Ports)
+	}
+	if len(m.Outlets) != 7 || m.Outlets[6].Caps != outletCapHasRelay|outletCapUSB {
+		t.Errorf("outlets = %+v, want six AC and one USB in the class-bit encoding", m.Outlets)
+	}
+	if err := validateModel(&m); err != nil {
+		t.Errorf("validateModel: %v", err)
+	}
+
+	// An AP that is not a power device still needs a radio.
+	ap := catalogModel{Model: "X", ModelDisplay: "X", Type: "uap", Version: "1"}
+	if err := validateModel(&ap); err == nil {
+		t.Error("an AP with no radios and no outlets was accepted")
+	}
+}
+
+// A power device published with no outlet map can have one restated: without
+// it a single-outlet plug has neither ports nor outlets and is skipped.
+func TestOutletsOverrideRestatesAMissingMap(t *testing.T) {
+	meta := deviceDBModel{Type: "uap", DeviceCapabilities: []string{"SMART_POWER", "MCU_BASED"}}
+	m := catalogModel{Model: "UP1", ModelDisplay: "Plug", Type: "uap", Version: "2.2.6.532"}
+	o := modelOverride{Outlets: map[string]json.RawMessage{"standard": json.RawMessage(`1`)}}
+	if err := deriveLayout(&m, meta, o); err != nil {
+		t.Fatalf("deriveLayout: %v", err)
+	}
+	if len(m.Outlets) != 1 || m.Outlets[0].Caps != outletCapHasRelay|outletCapAC || m.HWCaps&hwCapOutlet == 0 {
+		t.Errorf("outlets = %+v, hw_caps = %d; want one AC outlet and the outlet bit", m.Outlets, m.HWCaps)
+	}
+}

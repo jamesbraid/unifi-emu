@@ -46,8 +46,11 @@ type Outlet struct {
 // are per-supply, not per-device.
 type PSU struct {
 	Index int `json:"index"`
-	Caps  int `json:"psu_caps,omitempty"`
-	Type  int `json:"psu_type,omitempty"`
+	// Label is the supply's name. Empty reports "Psu<index>", as a
+	// switch names its supplies.
+	Label string `json:"label,omitempty"`
+	Caps  int    `json:"psu_caps,omitempty"`
+	Type  int    `json:"psu_type,omitempty"`
 }
 
 // Descriptor is the fully-resolved identity and shape of one device: everything

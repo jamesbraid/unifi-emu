@@ -399,29 +399,34 @@ common and the switch inform paths.
 
 | Key | Type | Notes |
 |---|---|---|
-| `index` | int | PSU slot number. |
-| `label` | string | PSU label. |
-| `online` | bool | Present and running; also drives PSU health. |
-| `psu_type` | int bitmap | PSU class. Shares its vocabulary with the device-level `power_source` — see *Capability bitmaps*. |
-| `psu_caps` | int bitmap | PSU capability bits. |
-| `voltage` | double | Volts. |
-| `current` | double | Amps. |
-| `power` | double | Watts. |
-| `power_nominal_design` | double | Rated watts. |
-| `temperature` | double | Degrees C. |
-| `charge_status` | string | Battery PSU only. |
-| `energy_full_design` | double | Battery PSU only. |
-| `capacity` | int (%) | Battery PSU only. |
-| `health` | string | Battery PSU only. |
-| `time_to_empty_avg` | long (seconds) | Battery PSU only; averaged runtime remaining on battery. |
+| `psu_idx` | int | Supply slot, from 1. Sent by the switch; the gateway's rows carry no index. |
+| `label` | string | The supply's name: `Psu1` on the switch, `psu1` on the gateway. |
+| `present` | bool | A supply is fitted in the slot. |
+| `online` | bool | The supply is running; also drives PSU health. |
+| `psu_type` | int bitmap | PSU class. Shares its vocabulary with the device-level `power_source` — see *Capability bitmaps*. Both devices send `131072` (AC). |
+| `psu_caps` | int bitmap | PSU capability bits: `4` on the switch (hot-swappable), `6` on the gateway (power meter, hot-swappable). |
+| `power` | double | Watts drawn. |
+| `power_capacity` | double | Rated watts. |
+| `temp` | object | Temperatures in °C, one double per sensor, keyed `"0"`, `"1"`, …. |
+| `fan` | object | Fan speeds in RPM, one int per fan, keyed `"0"`, …. |
+| `voltage`, `current` | double | Output volts and amps (gateway). `voltage_in`, `current_in` and `power_in` give the input side. |
 
-The last five are the battery-PSU extension — omit them on a mains-only supply.
-A `psu_table` row carrying them is understood as a battery supply even on a
-device with no `vbms_table`.
+These are the rows of two real devices on a Network 10.6.106 controller: an ECS
+Aggregation switch on firmware 4.0.1 and an Enterprise Fortress Gateway on
+5.1.34. Both send `label`, `present`, `online`, `power`, `power_capacity`,
+`psu_type`, `psu_caps`, `temp` and `fan`. The switch also sends `serial_no`,
+`part_no`, `revision`, `datecode`, `psu_eeprom_valid`, `psu_stat`, `maxwatt`,
+`watt`, `min_invol`, `max_invol` and `invol_type`; the gateway also sends
+`critical_state`. Neither sends `index`, `temperature` or
+`power_nominal_design`. With other keys in place of these, the UI shows the
+supplies as not installed.
 
-**No public source carries `psu_table`** — it appears in no fixture and is
-modelled by no third-party client, which also means no third-party consumer
-will read it. The shape below is stated without a source.
+A battery-backed supply is described with five more keys: `charge_status`
+(string), `energy_full_design` (double), `capacity` (int, %), `health` (string)
+and `time_to_empty_avg` (long, seconds; averaged runtime remaining on battery).
+Omit them on a mains-only supply. A row carrying them is understood as a
+battery supply even on a device with no `vbms_table`. **These five are not
+confirmed** — neither captured row carries them.
 
 ### Device-level power fields
 

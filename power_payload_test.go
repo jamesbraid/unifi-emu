@@ -17,6 +17,9 @@ func TestRegistryPowerModelsReportOutlets(t *testing.T) {
 		usb     int
 	}{
 		{"USPPDUP", 20, 4},
+		{"USPPDUHD", 28, 4},
+		{"UP1", 1, 0},
+		{"UP6", 7, 1},
 		{"USPRPSP", 1, 0},
 		{"USPDA2B", 8, 0},
 		{"USPDA2C", 9, 0},
@@ -82,6 +85,56 @@ func TestRegistryPowerModelsReportOutlets(t *testing.T) {
 				t.Errorf("got %d USB outlets, want %d", usb, tc.usb)
 			}
 		})
+	}
+}
+
+// A smart plug or strip reports as an access point with no radios of its
+// own. A real one sends its radio tables empty and no port or ethernet
+// table, so emulating it as an AP with a radio and a wired port would
+// describe hardware it does not have.
+func TestSmartPlugReportsAsARadiolessAccessPoint(t *testing.T) {
+	for _, model := range []string{"UP1", "UP6"} {
+		t.Run(model, func(t *testing.T) {
+			d := mustDevice(t, DeviceSpec{MAC: "02:00:00:00:00:03", Model: model, IP: "10.0.0.99"})
+			markAdopted(d)
+			m := decodePayload(t, d)
+			if typ := modelRegistry[model].Type; typ != "uap" {
+				t.Errorf("profile type = %q, want uap", typ)
+			}
+			for _, k := range []string{"radio_table", "radio_table_stats", "vap_table"} {
+				if v, ok := m[k].([]any); !ok || len(v) != 0 {
+					t.Errorf("%s = %v, want present and empty", k, m[k])
+				}
+			}
+			for _, k := range []string{"port_table", "ethernet_table"} {
+				if v, present := m[k]; present {
+					t.Errorf("%s present on a smart plug: %v", k, v)
+				}
+			}
+			if m["hw_caps"] != float64(128) {
+				t.Errorf("hw_caps = %v, want 128 (the outlet bit)", m["hw_caps"])
+			}
+		})
+	}
+}
+
+// The Hi-Density PDU's one network jack is numbered 29, after its 28 outlets
+// on a shared faceplate. It is still the uplink: a PDU whose only port is not
+// flagged as one adopts with no parent and no uplink.
+func TestHighDensityPDUUplinksOnItsOnlyPort(t *testing.T) {
+	d := mustDevice(t, DeviceSpec{MAC: "02:00:00:00:00:04", Model: "USPPDUHD", IP: "10.0.0.99"})
+	markAdopted(d)
+	m := decodePayload(t, d)
+	pt := table(t, m, "port_table")
+	if len(pt) != 1 {
+		t.Fatalf("port_table has %d entries, want 1", len(pt))
+	}
+	port := pt[0].(map[string]any)
+	if port["port_idx"] != float64(29) || port["is_uplink"] != true {
+		t.Errorf("port = %v, want port_idx 29 flagged as the uplink", port)
+	}
+	if m["uplink"] != port["ifname"] {
+		t.Errorf("uplink = %v, want the port's interface %v", m["uplink"], port["ifname"])
 	}
 }
 

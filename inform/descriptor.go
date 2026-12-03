@@ -46,8 +46,11 @@ type Outlet struct {
 // are per-supply, not per-device.
 type PSU struct {
 	Index int `json:"index"`
-	Caps  int `json:"psu_caps,omitempty"`
-	Type  int `json:"psu_type,omitempty"`
+	// Label is the supply's name. Empty reports "Psu<index>", as a
+	// switch names its supplies.
+	Label string `json:"label,omitempty"`
+	Caps  int    `json:"psu_caps,omitempty"`
+	Type  int    `json:"psu_type,omitempty"`
 }
 
 // Descriptor is the fully-resolved identity and shape of one device: everything
@@ -86,8 +89,8 @@ type Descriptor struct {
 	// USGCaps is the gateway feature bitmap. The controller offers every
 	// claimed feature against the device, so it carries only the two a
 	// real gateway on current firmware claims and this one can honour;
-	// the same two go out as has_* booleans, which the controller ORs
-	// back into the bitmap before storing it. Zero on anything that is
+	// the same two go out as has_* booleans, and the stored bitmap
+	// carries a feature claimed either way. Zero on anything that is
 	// not a gateway.
 	USGCaps int
 }

@@ -106,6 +106,12 @@ adopted, and on device type once adopted.
 `_default_key` (both `true` until adopted), `state` (`1` while pending),
 `fw_caps`, `isolated`, `locating`, `selfrun_beacon`.
 
+`serial` is at most 12 characters. Real devices send the MAC's 12 hex digits,
+upper case with no separators. Network 11 stores the serial in a `varchar(12)`
+column, so a longer one adopts and works on Network 10 and then halts the
+console's upgrade to 11: the migration stops at the first device record it
+cannot insert.
+
 A device that runs the newer UDAPI config plane also sends `udapi_version` (an
 object, `{"version": "<schema version>"}`) and `udapi_caps` (an int bitmap) on
 every inform, adopted or not. **The two must go out together, never one without
@@ -150,18 +156,18 @@ Per device type, adopted only:
 - **Power** (PDU, smart plug, power strip, RPS): `outlet_table`,
   `outlet_overrides`, `psu_table`, and a set of device-level power fields. The
   power family is not a device type: these models report `usw`, `uap` or `usp`
-  and run the corresponding inform path — see *Power-device payload* below.
+  and are handled as that type — see *Power-device payload* below.
 - **UPS / battery**: everything a power device sends, plus `vbms_table`. The
   presence of `vbms_table` is what makes a device a UPS on the wire. See *UPS
   and battery payload* below.
 
 ### Value coercion
 
-The controller reads each key with a typed accessor, and most of those
-accessors coerce. A key it cannot convert falls back to the accessor's default
-rather than failing the inform.
+Most keys tolerate a string where a number or boolean is expected. A value
+that cannot be converted is read as the key's default rather than failing the
+inform.
 
-| Accessor | Also accepts | On an unconvertible value |
+| Expected type | Also accepts | On an unconvertible value |
 |---|---|---|
 | int | a string that parses as a **decimal integer** | the default, usually `0` |
 | double | a string that parses as a double | the default |
@@ -169,15 +175,14 @@ rather than failing the inform.
 | strict boolean | nothing but a JSON boolean | the default |
 | string | nothing but a JSON string | the default |
 
-Two consequences bite in practice. A `system-stats` block sent as
-`{"cpu": "1.5"}` is read by the gateway path with an int accessor — `"1.5"` is
-not a decimal integer, so it stores `0`, while the time-series path reads the
-same key as a double and stores `1.5`. A real gateway sends fractional strings
-here (`"cpu": "13.9"`) and displays a figure regardless, so the int path's zero
-evidently costs it nothing visible; whole numbers satisfy both readers and cost
-nothing either. And a misspelled key is not an error: it
-is silently dropped, never reaches the device document, and produces no log
-line. Spelling is the whole contract.
+Two consequences bite in practice. A gateway's `system-stats` sent as
+`{"cpu": "1.5"}` is stored on the device record as `0`, because `"1.5"` is not
+a decimal integer, while the statistics take the same key as a double and
+record `1.5`. A real gateway sends fractional strings here (`"cpu": "13.9"`)
+and displays a figure regardless, so the zero evidently costs it nothing
+visible; whole numbers satisfy both and cost nothing either. And a misspelled
+key is not an error: it is silently dropped, never reaches the device document,
+and produces no log line. Spelling is the whole contract.
 
 ### Config the controller pushes back
 
@@ -245,13 +250,12 @@ power supply. Everything here is additive to the adopted payload above.
 
 ### There is no "power" device type
 
-The controller resolves a device's family from the `model` string alone,
-against an internal model table, before any per-family parsing runs. No field on
-the wire names the family, and a `model` the controller does not know is refused
-outright. The shipping power products are spread across four unrelated device
-types, and none of the classic ones is `usp`:
+The controller decides a device's family from the `model` string alone. No field
+on the wire names the family, and a `model` the controller does not know is
+refused outright. The shipping power products are spread across four unrelated
+device types, and none of the classic ones is `usp`:
 
-| Product class | Model codes | `type` on the wire | Inform path that runs |
+| Product class | Model codes | `type` on the wire | Handled as |
 |---|---|---|---|
 | Rack PDU | `USPPDUP`, `USPPDUHD` | `usw` | switch |
 | Redundant power supply | `USPRPS`, `USPRPSP` | `usw` | switch |
@@ -276,27 +280,27 @@ Three consequences for a firmware implementer:
 
 1. Pick a real model code for the product. You cannot select power behaviour
    with a type field, because there is no type field.
-2. Send the table set *that type's* handler reads. A PDU on a PDU model code
+2. Send the tables a device of *that type* sends. A PDU on a PDU model code
    should send what a switch sends — `port_table`, `port_overrides`,
    `ethernet_table`, `psu_table`, `fan_table` — **plus** `outlet_table`.
-3. A plug on `UP1`/`UP6` runs the access-point path and will be asked for radio
-   tables it does not have. Send empty arrays rather than omitting them.
+3. A plug on `UP1`/`UP6` is handled as an access point, whose radio tables it
+   does not have. Send empty arrays rather than omitting them.
 
 `outlet_table` and `outlet_overrides` are the exception that makes this
-workable: they are processed by the stage that runs for **every** device type,
-so outlets work whichever type the model resolves to.
+workable: they are read whatever the device's type, so outlets work whichever
+type the model resolves to.
 
 ### `outlet_table`
 
-Top-level key, array of objects, one per outlet. Copied verbatim into the
-controller's device document, so any extra key survives into its REST output
-even when nothing parses it. Entries are then joined by `index`.
+Top-level key, array of objects, one per outlet. Stored as sent, so any extra
+key shows up in the controller's REST output even when nothing uses it. Entries
+are then joined by `index`.
 
 | Key | Type | Required | Notes |
 |---|---|---|---|
 | `index` | int | **yes** | 1-based outlet number, and the join key for the override, the metering sample and the config line. An entry without it is skipped entirely. |
 | `name` | string | no | When absent the controller substitutes a per-model default (see below). Send it only if the device has a meaningful label. |
-| `relay_state` | bool | **yes** on any switchable outlet | `true` = energised. This is what the UI shows as on/off, and it is compared field-by-field against the stored override to decide whether the outlet changed. |
+| `relay_state` | bool | **yes** on any switchable outlet | `true` = energised. This is what the UI shows as on/off, and a difference from the stored override is what counts as the outlet changing. |
 | `cycle_enabled` | bool | no | Outlet participates in power-cycle-on-internet-loss. Genuinely absent from most outlets in real captures — do not assume it is on every row. |
 | `outlet_caps` | int bitmap | no | **Per-row**, not device-level. Gates switchable and metered. See *Capability bitmaps*. |
 | `outlet_type` | int | no | Legacy outlet class, default `0`. Read only when `outlet_caps < 65536`; `outlet_type == 0` then means AC. |
@@ -306,7 +310,7 @@ even when nothing parses it. Entries are then joined by `index`.
 | `outlet_voltage` | number | metered outlets | Volts. |
 | `outlet_current` | number | metered outlets | Amps. |
 | `outlet_power` | number | metered outlets | Watts. |
-| `outlet_power_factor` | number | no | 0–1. Stored and republished; no controller behaviour depends on it. |
+| `outlet_power_factor` | number | no | 0–1. Stored and republished, with no other visible effect. |
 | `relay_group` | int | no | Groups outlets sharing one relay. **Unconfirmed** — seen in exactly one public payload, where its value always equals `index`, and modelled by no client. Safe to send, do not rely on it. |
 
 `index`, `name`, `relay_state`, `cycle_enabled`, `outlet_caps`, `has_relay`,
@@ -325,17 +329,20 @@ guessing:
    A USP-PDU-Pro sends `{"outlet_voltage": "118.566", "outlet_current": "0.061",
    "outlet_power": "3.815", "outlet_power_factor": "0.527"}`; a UPS sends the
    same keys as numbers. Both client libraries are explicitly built to accept
-   either, and the controller's double accessor parses a numeric string. **Send
+   either, and the controller accepts a numeric string. **Send
    numbers** — they work on every consumer — but a device-side parser must
    tolerate strings.
 2. **Metering keys are omitted, not zeroed, on a non-metering outlet.** In the
    captured USP-PDU-Pro payload the four USB outlets (`outlet_caps: 1`) carry
    none of the four keys; the sixteen AC outlets (`outlet_caps: 3`) carry all
    four.
-3. **`outlet_caps` and `has_relay`/`has_metering` are disjoint in every real
-   payload.** `UP1`/`UP6` send the booleans and no `outlet_caps`; USP-PDU-Pro
-   and the UPS models send `outlet_caps` and no booleans. Consumers prefer the
-   booleans when present and fall back to the bitmap
+3. **The booleans travel with the class-bit encoding only.** `UP1`/`UP6` on
+   firmware 2.2.6.532 send `outlet_caps` with the class bits (65537 for an AC
+   outlet, 131073 for the strip's USB outlet) beside `has_relay`/`has_metering`;
+   older public captures of the same models show the booleans alone.
+   USP-PDU-Pro sends the small `outlet_caps` values with an `outlet_type` and no
+   booleans. Consumers prefer the booleans when present and fall back to the
+   bitmap
    ([aiounifi `outlet.py`](https://github.com/Kane610/aiounifi/blob/7154e750dd0f1c7415b9c390fb2053f251c13a92/aiounifi/models/outlet.py#L32-L66)),
    so sending both is harmless. Sending neither leaves both unknown, not false.
 
@@ -376,8 +383,8 @@ from the reported `outlet_table` (taking `index` and `relay_state`) when it has
 none, so a device that reports overrides on its first adopted inform hands the
 controller its current state as the starting configuration. Afterwards, a
 reported `outlet_overrides` is how the controller learns about a *local* change
-— a front-panel button or an on-device display. The same reporting path also
-accepts a reported `beep_enabled` and a reported battery-management override.
+— a front-panel button or an on-device display. A device may report
+`beep_enabled` and a battery-management override the same way.
 
 **Entries are heterogeneous and the array is not 1:1 with `outlet_table`.** In a
 captured 20-outlet USP-PDU-Pro payload, 15 entries carry only
@@ -394,42 +401,46 @@ back*.
 
 ### `psu_table`
 
-Top-level key, array of objects, one per power supply unit, read by both the
-common and the switch inform paths.
+Top-level key, array of objects, one per power supply unit, read whatever the
+device's type.
 
 | Key | Type | Notes |
 |---|---|---|
-| `index` | int | PSU slot number. |
-| `label` | string | PSU label. |
-| `online` | bool | Present and running; also drives PSU health. |
-| `psu_type` | int bitmap | PSU class. Shares its vocabulary with the device-level `power_source` — see *Capability bitmaps*. |
-| `psu_caps` | int bitmap | PSU capability bits. |
-| `voltage` | double | Volts. |
-| `current` | double | Amps. |
-| `power` | double | Watts. |
-| `power_nominal_design` | double | Rated watts. |
-| `temperature` | double | Degrees C. |
-| `charge_status` | string | Battery PSU only. |
-| `energy_full_design` | double | Battery PSU only. |
-| `capacity` | int (%) | Battery PSU only. |
-| `health` | string | Battery PSU only. |
-| `time_to_empty_avg` | long (seconds) | Battery PSU only; averaged runtime remaining on battery. |
+| `psu_idx` | int | Supply slot, from 1. Sent by the switch; the gateway's rows carry no index. |
+| `label` | string | The supply's name: `Psu1` on the switch, `psu1` on the gateway. |
+| `present` | bool | A supply is fitted in the slot. |
+| `online` | bool | The supply is running; also drives PSU health. |
+| `psu_type` | int bitmap | PSU class. Shares its vocabulary with the device-level `power_source` — see *Capability bitmaps*. Both devices send `131072` (AC). |
+| `psu_caps` | int bitmap | PSU capability bits: `4` on the switch (hot-swappable), `6` on the gateway (power meter, hot-swappable). |
+| `power` | double | Watts drawn. |
+| `power_capacity` | double | Rated watts. |
+| `temp` | object | Temperatures in °C, one double per sensor, keyed `"0"`, `"1"`, …. |
+| `fan` | object | Fan speeds in RPM, one int per fan, keyed `"0"`, …. |
+| `voltage`, `current` | double | Output volts and amps (gateway). `voltage_in`, `current_in` and `power_in` give the input side. |
 
-The last five are the battery-PSU extension — omit them on a mains-only supply.
-A `psu_table` row carrying them is understood as a battery supply even on a
-device with no `vbms_table`.
+These are the rows of two real devices on a Network 10.6.106 controller: an ECS
+Aggregation switch on firmware 4.0.1 and an Enterprise Fortress Gateway on
+5.1.34. Both send `label`, `present`, `online`, `power`, `power_capacity`,
+`psu_type`, `psu_caps`, `temp` and `fan`. The switch also sends `serial_no`,
+`part_no`, `revision`, `datecode`, `psu_eeprom_valid`, `psu_stat`, `maxwatt`,
+`watt`, `min_invol`, `max_invol` and `invol_type`; the gateway also sends
+`critical_state`. Neither sends `index`, `temperature` or
+`power_nominal_design`. With other keys in place of these, the UI shows the
+supplies as not installed.
 
-**No public source carries `psu_table`** — it appears in no fixture and is
-modelled by no third-party client, which also means no third-party consumer
-will read it. The shape below is stated without a source.
+A battery-backed supply is described with five more keys: `charge_status`
+(string), `energy_full_design` (double), `capacity` (int, %), `health` (string)
+and `time_to_empty_avg` (long, seconds; averaged runtime remaining on battery).
+Omit them on a mains-only supply. A row carrying them is understood as a
+battery supply even on a device with no `vbms_table`. **These five are not
+confirmed** — neither captured row carries them.
 
 ### Device-level power fields
 
-All top-level. The controller bulk-copies `power_source`,
-`power_source_voltage`, `psu_table`, `power-monitor`, `total_max_power`,
-`led_state` and `outlet_table` into its device document on every inform, for
-every device type. **Note the hyphen in `power-monitor`** — it is not
-`power_monitor`.
+All top-level. The controller stores `power_source`, `power_source_voltage`,
+`psu_table`, `power-monitor`, `total_max_power`, `led_state` and `outlet_table`
+as sent, on every inform, for every device type. **Note the hyphen in
+`power-monitor`** — it is not `power_monitor`.
 
 | Key | Type | Notes |
 |---|---|---|
@@ -446,7 +457,7 @@ every device type. **Note the hyphen in `power-monitor`** — it is not
 | `fan_table` | array | Per-fan: `index` (int), `present` (bool), `critical_state` (int bitmap — high-speed, stopped, unavailable, wrong-direction), `status`. |
 | `usbpd` | object | USB Power Delivery: `mode` and `active_port`, both enum strings. Unresolvable values are logged and dropped, not fatal. |
 | `power_budget_table` | array | Per-source budgets: `power_source` (int, matched against the device's own), `power_budget` (int watts), `avail_budget` (int watts), `max_cable_loss` (int watts). |
-| `power_source_voltage` | number | Input voltage of the active source. **Unconfirmed** — stored but no controller behaviour reads it. |
+| `power_source_voltage` | number | Input voltage of the active source. **Unconfirmed** — stored, with no visible effect. |
 | `led_state`, `power-monitor` | opaque | Stored and republished only. **Unconfirmed** as inputs to anything. |
 
 Three more device-level keys appear in every captured power payload and are read
@@ -461,8 +472,8 @@ as strings if you want those consumers to work.
 
 ### `rps`
 
-Top-level object, read by the **switch** inform path — which is the path an RPS
-unit runs, since the RPS models are typed `usw`. A switch wired to an RPS
+Top-level object, read from a **switch**-type device — which an RPS unit is,
+since the RPS models are typed `usw`. A switch wired to an RPS
 reports its own redundant supply the same way.
 
 Copied out of the object: `power_supply_12v`, `power_supply_54v`,
@@ -496,10 +507,9 @@ Nothing on the wire says so directly. Two things do it together:
    flags; a PDU model carries the outlet flags. The controller never infers
    either from the payload.
 2. **The presence of `vbms_table`.** A PDU sends `outlet_table`; a UPS sends
-   `vbms_table`. The entire battery pipeline is driven off that key being
-   present — absent, nothing battery-related is stored or evaluated for that
-   inform. A UPS that also has switchable outlets sends both, and both paths
-   run.
+   `vbms_table`. Without that key, nothing battery-related is stored or
+   evaluated for that inform. A UPS that also has switchable outlets sends
+   both, and both are handled.
 
 The same discriminator is what every public consumer uses: the Go exporter gates
 all battery metrics on `vbms_table` being non-nil, and Home Assistant removes
@@ -629,10 +639,10 @@ an input-frequency, output-frequency, nominal-voltage or transfer-voltage field.
 
 ### `nut_client_table`
 
-Top-level array, copied verbatim into the device document by both the power and
-the switch paths. It is the list of NUT clients the UPS is serving — the hosts
-registered with its NUT server for graceful shutdown. The *key* is read; **no
-field inside an entry is parsed by anything**. Send whatever the real device
+Top-level array, stored as sent for power and switch devices alike. It is the
+list of NUT clients the UPS is serving — the hosts registered with its NUT
+server for graceful shutdown. The *key* matters; **nothing inside an entry is
+interpreted**. Send whatever the real device
 sends.
 
 The companion `nut_server` is the controller-pushed side and is never read out
@@ -653,18 +663,17 @@ device does not report the shutdown threshold or its timestamps.
 This is the trap, and it is settled: **a gateway reports `uplink` as a string,
 the `name` of an `if_table` entry.** Sending an object does nothing.
 
-The mechanism, which explains why the question comes up at all:
+How the controller treats it, which explains why the question comes up at all:
 
-1. The controller reads `uplink` out of the inform with a **string** accessor.
-   There is no object-valued read of `uplink` from an inform anywhere.
-2. The default it passes is the interface name of the configured WAN network
-   group, so a gateway that omits `uplink` entirely still gets its WAN
-   interface selected — from the controller's own configuration.
-3. That name is matched against `if_table[].name`. The same lookup also accepts
-   a link-aggregation entry (`aggregate_status`, `lag_dev`).
+1. `uplink` is taken as a **string** only. An object in its place is ignored.
+2. A gateway that omits `uplink` entirely still gets its WAN interface
+   selected: the interface of the configured WAN network group stands in,
+   from the controller's own configuration.
+3. That name is matched against `if_table[].name`. A link-aggregation entry
+   (`aggregate_status`, `lag_dev`) matches too.
 4. The matched `if_table` entry becomes the **object** the controller stores and
-   republishes as `uplink`, after adding `max_speed`, `type: "wire"` and, on the
-   generic path, `speed`, `full_duplex` and `port_idx`.
+   republishes as `uplink`, with `max_speed`, `type: "wire"` and, for most
+   device types, `speed`, `full_duplex` and `port_idx` added.
 
 So the rich `uplink` object visible in the controller's REST output — the one
 with `gateways`, `nameservers`, `latency`, `xput_down`, `speedtest_*`
@@ -673,20 +682,19 @@ confirmed by two captured gateway payloads) — is **constructed by the
 controller**, never taken from the wire. `"uplink": "eth0"` is correct and
 sufficient.
 
-The same string-then-lookup shape applies to other device types: the common path
-falls back to `if_table` and then to the device's port stats, and the power
-path defaults the string to `"eth0"`. A downstream device's uplink object has a
-different shape again (`uplink_mac`, `uplink_remote_port`, `media`, `max_vlan`),
-which is why the two public clients model `uplink` differently — they model
-different device classes, and both are right.
+The same string-then-lookup shape applies to other device types: the uplink
+falls back to `if_table` and then to the device's port stats, and a power device
+that omits it is treated as reporting `"eth0"`. A downstream device's uplink
+object has a different shape again (`uplink_mac`, `uplink_remote_port`, `media`,
+`max_vlan`), which is why the two public clients model `uplink` differently —
+they model different device classes, and both are right.
 
-One observation to set beside the mechanism. Switches on current firmware
-(7.5.x) send the string; switches on older 7.3.x firmware have been seen
-sending `uplink` as an *object* in the port-stats shape (`name`, `port_idx`,
-`media`, `max_speed`, `type: "wire"`, counters), and those switches still show
-a parent. The generic path's fallback to the device's own port stats is the
-likely route. A device on current firmware sends the string and does not rely
-on it.
+One observation to set beside this. Switches on current firmware (7.5.x) send
+the string; switches on older 7.3.x firmware have been seen sending `uplink` as
+an *object* in the port-stats shape (`name`, `port_idx`, `media`, `max_speed`,
+`type: "wire"`, counters), and those switches still show a parent. The fallback
+to the device's own port stats is the likely reason. A device on current
+firmware sends the string and does not rely on it.
 
 ### What a gateway must send
 
@@ -705,7 +713,7 @@ Should send, and a real gateway does:
 - `usg_caps`, and the `has_*` booleans that say the same thing — a real
   gateway sends both, `has_default_route_distance` and `has_ssh_disable` true
   with bits 4 and 8 set to match. See *Capability bitmaps*.
-- `hw_caps`, when non-zero — read on the gateway path as on every other.
+- `hw_caps`, when non-zero — a gateway's is read like any other device's.
 - `config_port_table`, `port_overrides`, `config_network_lan`, and
   `config_network_wan2` on dual-WAN models.
 
@@ -713,13 +721,14 @@ Need not bother sending:
 
 - `port_table` — **the controller builds the gateway's port table itself.**
 - `ethernet_table` — **the controller derives it from `if_table`.**
-- `dhcp_server_table` — read only on the *switch* path, where it means rogue
-  DHCP servers seen on the wire. The gateway path never reads it.
+- `dhcp_server_table` — on a *switch* it means rogue DHCP servers seen on the
+  wire. From a gateway it is ignored.
 - `speedtest-status` — only after the controller has asked for a speed test.
 
 ### `if_table`
 
-Top-level array of objects. At least eight distinct controller stages read it.
+Top-level array of objects. Much of what the controller shows for a gateway
+comes from it.
 
 | Key | Type | Required | Notes |
 |---|---|---|---|
@@ -909,7 +918,7 @@ reports something non-default.
 | Key | Type | Notes |
 |---|---|---|
 | `cidr` | string | LAN subnet as `a.b.c.d/nn`. |
-| `dhcp_enabled` | string `"true"` / `"false"` | Read with a **string** accessor, not a boolean one. |
+| `dhcp_enabled` | string `"true"` / `"false"` | Must be the **string**, not a JSON boolean. |
 | `dhcp_range_start` | string | `ip/prefix` form; the controller splits on `/` and keeps the address. |
 | `dhcp_range_stop` | string | Same form. |
 | `vlan` | int | LAN VLAN id; when present the controller also enables VLAN on the network. |
@@ -921,13 +930,13 @@ sends. Both go on the wire.
 
 | Key | Type read | Meaning |
 |---|---|---|
-| `cpu` | read as an integer when the gateway is processed, as a double when sampled for the time series | CPU percentage |
-| `mem` | same two readers as `cpu` | Memory percentage |
+| `cpu` | stored as an integer on the device record, taken as a double for the statistics | CPU percentage |
+| `mem` | same as `cpu` | Memory percentage |
 | `uptime` | int | Seconds since boot |
 
-Send integers — see *Value coercion*. `"1.5"` reads as `0` on the int path;
-a real gateway sends `"13.9"` and gets away with it, but a whole number costs
-nothing.
+Send integers — see *Value coercion*. `"1.5"` is stored as `0` on the device
+record; a real gateway sends `"13.9"` and gets away with it, but a whole number
+costs nothing.
 
 ### `speedtest-status`
 
@@ -973,8 +982,8 @@ All are top-level keys the controller reads; the sub-fields are as noted.
   `dynamicdns_table` from it and writes back `updating` and `last_updated`.
 - **`pfor-stats`** / **`upnp-stats`** (arrays): drive `portforward_table`. Per
   entry `id` plus `rx_bytes`, `tx_bytes`, `rx_packets`, `tx_packets` (longs).
-- **`dpi-stats`** and **`dpi_stats`** (arrays): both spellings are read, by
-  different stages.
+- **`dpi-stats`** and **`dpi_stats`** (arrays): both spellings are read, for
+  different purposes.
 - **`vpn`** (array): read as a list. Per-entry fields **unconfirmed**.
 - **`uptime_stats`** (object): per WAN group (`WAN`, `WAN2`, `WAN_UNBOUND`) —
   `monitors` (array of `{type, target, availability, latency_average}`),
@@ -1010,15 +1019,15 @@ What the gateway must echo:
    single hard requirement.
 2. **`config_network_wan`**, on every inform, or WAN processing is skipped.
 3. **`config_port_table`**, on every inform, or the port layout is lost.
-4. **`port_overrides`**, read from the inform with a list accessor and stored as
-   the device's port overrides. Echo back what was provisioned.
+4. **`port_overrides`**, a list the controller keeps as the device's port
+   overrides. Report back the overrides it provisioned.
 5. **`inform_url`** with an IP-literal host. A change triggers a
    management-config update and a re-provision.
 
 `ethernet_overrides` (`{ifname, networkgroup}` entries) is controller-side only:
-it is read from the controller's own stored device document, not from the
-inform, and rewritten when the network-group-to-interface mapping changes. A
-gateway does not report it.
+it comes from the controller's own configuration, not from the inform, and is
+rewritten when the network-group-to-interface mapping changes. A gateway does
+not report it.
 
 **WAN failover is not pushed as a command and is not reported as one.** It is
 expressed in the WAN network configuration inside `system_cfg` — failover
@@ -1239,8 +1248,8 @@ top-level booleans, both defaulting to `false`.
 `cmd-provision`, `crashlog`, `event`, `recovery`, `setparam`, `trace`,
 `unknown`; an unrecognised value resolves to `unknown` rather than failing. This
 is how a device reports that it finished a provision or an upgrade, or that a
-crashlog, trace or recovery artifact is ready — the controller dispatches on
-the reason and answers with the matching follow-up.
+crashlog, trace or recovery artifact is ready — the controller answers each
+reason with the matching follow-up.
 
 `inform_as_request: true` adds `request_reason` (`geo-ip-update` or `unknown`)
 and `request_payload` (object). A `geo-ip-update` request is answered with a
@@ -1275,9 +1284,9 @@ config against a gateway that never reported the routing bit answers
   LCM, a PoE class, an accelerometer) rather than software features. Two bits
   matter for power devices: `UNIFI_HW_CAP_RPS` (16, the device has a
   redundant-power-supply port) and `UNIFI_HW_CAP_OUTLET` (128, the device has
-  switchable outlets). The outlet bit is ORed with the model's own
-  smart-outlet features, so a model the controller already knows has outlets
-  does not need to claim it. It is read on the gateway path too. Values
+  switchable outlets). The outlet bit also counts as set for a model the
+  controller already knows has outlets, so such a model does not need to claim
+  it. Gateways report it too. Values
   captured from real units: a UDM-family gateway `8` (LCM); USP-PDU-Pro `136`
   (outlet + LCM); Aggregation Pro and Enterprise-48-PoE `24` (LCM + RPS);
   Lite-8-PoE `8`; Flex `8192` (802.3bt type 3 — the class of power the switch
@@ -1309,29 +1318,29 @@ config against a gateway that never reported the routing bit answers
   physical toggle in `button_state`, and the controller folds all such outlets
   into the device-level `outlet_enabled` state, raising an event when it
   changes. `65536` — the outlet is AC. `131072` — the outlet is USB.
-  **`outlet_caps` ≥ 65536 doubles as a version
-  test**: a row at or above that value is declaring the newer encoding and the
-  AC question is answered from bit 65536, while a lower value falls back to
-  `outlet_type == 0`. So a row that sets bit 8 alone is still read through the
-  legacy path. Real values seen in public payloads include `1`, `3`, `65539`,
+  **`outlet_caps` ≥ 65536 doubles as an encoding
+  marker**: a row at or above that value declares the newer encoding, and
+  whether the outlet is AC comes from bit 65536; below it, AC means
+  `outlet_type == 0`. So a row that sets bit 8 alone is still read in the
+  older encoding. Real values seen in public payloads include `1`, `3`, `65539`,
   `65541` and `65549`.
 - **`psu_table[].psu_caps`** — also per row, not device-level: `1` charge
-  control, `2` power meter, `4` hot-swappable. The controller only ever masks
-  it together with `psu_type`, to decide whether a missing PSU is an error and
-  whether the device has redundant supplies.
+  control, `2` power meter, `4` hot-swappable. Together with `psu_type` it
+  decides whether a missing PSU is an error and whether the device has
+  redundant supplies.
 - **`psu_table[].psu_type`** and the device-level **`power_source`** share one
-  vocabulary and two masks: a power-*method* half,
-  `POWER_METHOD_MASK = 0x0000FFFF` (`1` 802.3af, `2` 802.3at, `4` 802.3bt type
-  3, `8` 802.3bt type 4, `16` passive 24 V), and a power-*supply* half,
-  `POWER_SUPPLY_MASK = 0xFFFF0000` (`0x10000` PoE injector, `0x20000` AC,
-  `0x40000` adapter, `0x80000` DC, `0x100000` RPS, `0x200000` battery, plus
-  `0x10000000` auto). The controller splits a device's PSU rows into PoE
-  budgets and adapter budgets on that boundary. Send `0` rather than a guess.
+  vocabulary in two halves: a power-*method* half in the low 16 bits (`1`
+  802.3af, `2` 802.3at, `4` 802.3bt type 3, `8` 802.3bt type 4, `16` passive
+  24 V), and a power-*supply* half in the high 16 bits (`0x10000` PoE injector,
+  `0x20000` AC, `0x40000` adapter, `0x80000` DC, `0x100000` RPS, `0x200000`
+  battery, plus `0x10000000` auto). Which half a row sets decides whether it
+  counts toward the device's PoE budget or its adapter budget. Send `0` rather
+  than a guess.
 - **`usg_caps`** and **`usg2_caps`** — top-level ints on gateways. The
-  controller does not store `usg_caps` as reported: it **ORs extra bits in**
-  from four legacy booleans in the same inform before storing — `has_dpi` sets
-  bit 1, `has_porta` bit 2, `has_default_route_distance` bit 4, `has_ssh_disable`
-  bit 8 — and a non-zero `radius_caps` sets bit 16. A gateway can therefore
+  stored `usg_caps` is not the reported value alone: **four legacy booleans in
+  the same inform add bits to it** — `has_dpi` sets bit 1, `has_porta` bit 2,
+  `has_default_route_distance` bit 4, `has_ssh_disable` bit 8 — and a non-zero
+  `radius_caps` sets bit 16. A gateway can therefore
   express these four features either way. A gateway on current firmware does
   both: it sends `has_default_route_distance: true` and `has_ssh_disable: true`
   alongside a `usg_caps` with bits 4 and 8 already set — and sets neither

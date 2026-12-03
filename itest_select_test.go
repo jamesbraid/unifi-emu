@@ -43,7 +43,7 @@ var adoptableModels = []string{
 
 	// Switches: spanning 1 to 54 ports, PoE and not, and every media type
 	// the catalog carries.
-	"USPPDUP", // 1 port, a PDU rather than a switch
+	"USPPDUP", // 1 port and 20 outlets: a PDU that reports as a switch
 	"USWED74", // 4 ports, GE + SFP+
 	"USF5P",   // 5 ports, PoE, Flex
 	"USM8P",   // 8 ports, PoE, hand-curated port metadata in modelgen

@@ -213,11 +213,23 @@ func outletTable(desc Descriptor) []map[string]any {
 
 // psuTable renders a redundant-power device's supplies. psu_caps and psu_type
 // are per-supply: two supplies in one device can differ in both.
+// psuTable renders one row per power supply, under the keys real devices
+// use: psu_idx, label, present and online beside the two bitmaps. A row
+// keyed otherwise shows in the UI as a supply that is not installed.
+// Readings (power, power_capacity, temp, fan) are left out: the emulator
+// has none to report.
 func psuTable(desc Descriptor) []map[string]any {
 	table := make([]map[string]any, 0, len(desc.PSUs))
 	for _, p := range desc.PSUs {
+		label := p.Label
+		if label == "" {
+			label = fmt.Sprintf("Psu%d", p.Index)
+		}
 		table = append(table, map[string]any{
-			"index":    p.Index,
+			"psu_idx":  p.Index,
+			"label":    label,
+			"present":  true,
+			"online":   true,
 			"psu_caps": p.Caps,
 			"psu_type": p.Type,
 		})
@@ -390,8 +402,7 @@ func uplinkMedia(desc Descriptor) string {
 }
 
 // mediaSpeed maps a model profile's media string to the negotiated speed the
-// interface reports. The controller reads speed with an integer accessor, so
-// these stay whole numbers.
+// interface reports. speed must be a whole number.
 func mediaSpeed(media string) int {
 	switch media {
 	case "10GbE", "SFP+":

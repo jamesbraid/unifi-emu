@@ -62,8 +62,13 @@ type modelOverride struct {
 	// otherwise knows only the outlet bit, so a screen, an RPS port or the
 	// PoE class an AP takes go unclaimed. A pointer, because a captured
 	// zero is a fact worth stating and an absent key is not one.
-	HWCaps *int   `json:"hw_caps,omitempty"`
-	Source string `json:"source,omitempty"`
+	HWCaps *int `json:"hw_caps,omitempty"`
+	// Outlets restates the outlet map, in the published encoding (a
+	// category of count, index list or range string), for a power device
+	// published without one. It replaces the published map whole; the
+	// outlets are then derived from it as from any other.
+	Outlets map[string]json.RawMessage `json:"outlets,omitempty"`
+	Source  string                     `json:"source,omitempty"`
 }
 
 // udapiOverride is what a model reports for the UDAPI config plane.

@@ -208,3 +208,40 @@ func TestPowerCommandsProduceEffects(t *testing.T) {
 		})
 	}
 }
+
+// A supply row uses the keys real devices send. A switch and a gateway both
+// report label, present and online beside the two bitmaps, and the switch
+// numbers its rows with psu_idx; neither sends index. Rows keyed otherwise
+// show in the UI as supplies that are not installed.
+func TestPSUTableUsesTheKeysRealDevicesSend(t *testing.T) {
+	desc := pduDesc()
+	desc.PSUs = []PSU{
+		{Index: 1, Caps: 4, Type: 131072},
+		{Index: 2, Label: "Rear", Caps: 4, Type: 131072},
+	}
+	s := NewSession(desc, testInformURL, testClock)
+	adopt(s)
+	m := decode(t, s)
+
+	rows, ok := m["psu_table"].([]any)
+	if !ok || len(rows) != 2 {
+		t.Fatalf("psu_table = %v, want two rows", m["psu_table"])
+	}
+	want := []map[string]any{
+		{"psu_idx": float64(1), "label": "Psu1", "present": true, "online": true, "psu_caps": float64(4), "psu_type": float64(131072)},
+		{"psu_idx": float64(2), "label": "Rear", "present": true, "online": true, "psu_caps": float64(4), "psu_type": float64(131072)},
+	}
+	for i, r := range rows {
+		row := r.(map[string]any)
+		for k, v := range want[i] {
+			if row[k] != v {
+				t.Errorf("row %d %s = %v, want %v", i+1, k, row[k], v)
+			}
+		}
+		for _, k := range []string{"index", "temperature", "power_nominal_design"} {
+			if _, present := row[k]; present {
+				t.Errorf("row %d carries %s, which no real device sends", i+1, k)
+			}
+		}
+	}
+}

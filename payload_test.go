@@ -247,6 +247,21 @@ func TestNewDeviceRejectsUnknownModel(t *testing.T) {
 	}
 }
 
+// A serial longer than 12 characters adopts on Network 10 and then halts
+// the console's upgrade to Network 11, which stores it in a varchar(12).
+// Refuse it when the device is built; 12 exactly is a real serial's length.
+func TestNewDeviceRejectsSerialOverTwelve(t *testing.T) {
+	spec := DeviceSpec{MAC: "00:15:6d:00:00:09", Model: "USM8P", Serial: "0123456789ABC"}
+	if _, err := newDevice(spec, testInformURL); err == nil {
+		t.Fatal("newDevice with a 13-character serial: want error, got nil")
+	}
+	spec.Serial = "0123456789AB"
+	d := mustDevice(t, spec)
+	if got := decodePayload(t, d)["serial"]; got != spec.Serial {
+		t.Errorf("serial = %v, want %q", got, spec.Serial)
+	}
+}
+
 // An explicit Type that contradicts the model profile builds an
 // incoherent device (ugw identity with usw payload tables); reject it
 // instead of letting a typo'd -type flag inform nonsense.
@@ -319,7 +334,17 @@ func TestModelRegistryPayloads(t *testing.T) {
 			}
 			switch profile.Type {
 			case "uap":
-				table(t, m, "radio_table")
+				// A smart plug is an AP with outlets and no radios: its
+				// radio_table is present and empty, and its outlets are
+				// the thing it has to report.
+				if len(profile.Radios) == 0 && len(profile.Outlets) > 0 {
+					if _, ok := m["radio_table"].([]any); !ok {
+						t.Errorf("radio_table missing or not an array for smart plug %s", model)
+					}
+					table(t, m, "outlet_table")
+				} else {
+					table(t, m, "radio_table")
+				}
 				// vaps default to empty until provisioned (see
 				// TestAdoptedPayloadUAP); the key must still be present.
 				if _, ok := m["vap_table"].([]any); !ok {

@@ -23,7 +23,10 @@ func TestGeneratedModelRegistryMatchesControllerMetadata(t *testing.T) {
 	// An exact count, not a floor: a regeneration that silently drops models
 	// is the failure this guards, and a deliberate change to the lineup is
 	// exactly when the number should be reviewed rather than tolerated.
-	const wantModels = 183
+	// 183 harvested at 10.6.106, plus USPPDUHD, UP1 and UP6, which the
+	// harvest skipped until it could describe a one-jack PDU and a
+	// radio-less smart plug.
+	const wantModels = 186
 	if len(modelRegistry) != wantModels {
 		t.Fatalf("model registry has %d models, want %d (the full lineup at controller 10.6.106, "+
 			"minus the exclusions in cmd/modelgen)", len(modelRegistry), wantModels)

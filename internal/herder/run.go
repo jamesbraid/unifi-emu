@@ -10,6 +10,8 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	wire "github.com/jamesbraid/unifi-emu/herder"
 )
 
 // Exit statuses. 2 is reserved for CLI usage errors detected before protocol
@@ -553,9 +555,9 @@ func (r *run) stopReason() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.stopped {
-		return "signal"
+		return wire.StopReasonSignal
 	}
-	return "canceled"
+	return wire.StopReasonCanceled
 }
 
 func (r *run) addUnit(lu *live) {

@@ -50,6 +50,67 @@ reads only a context's Docker host, not its TLS material, so a TLS endpoint
 still needs `DOCKER_HOST` with `DOCKER_TLS_VERIFY` and `DOCKER_CERT_PATH`.
 A `tc.host` entry in `~/.testcontainers.properties` overrides all of the above.
 
+### Driving the herder from Go
+
+A Go test harness doesn't need its own wrapper around the process. The
+`herder` package runs it, feeds it the request, reads its events and stops it
+cleanly:
+
+```go
+run, err := herder.Start(herder.Options{
+	Binary:         os.Getenv("UNIFI_TEST_HERDER_BIN"),
+	SyntheticImage: os.Getenv("UNIFI_TEST_HERDER_SYNTHETIC_IMAGE"), // dev builds only
+	Network:        "unifi-lab",
+	InformURL:      "http://172.28.0.2:8080/inform",
+	Devices:        []herder.RequestDevice{{Model: "USM8P"}, {Model: "U7PRO"}},
+})
+if errors.Is(err, herder.ErrNotConfigured) {
+	t.Skip("UNIFI_TEST_HERDER_BIN is not set")
+}
+if err != nil {
+	t.Fatal(err)
+}
+t.Cleanup(func() {
+	if err := run.Stop(); err != nil {
+		t.Errorf("%v\nherder stderr:\n%s", err, run.Stderr())
+	}
+})
+
+ctx, cancel := context.WithTimeout(context.Background(), herder.DefaultStartupBudget)
+defer cancel()
+devices, err := run.Ready(ctx) // devices[i] was started for Devices[i]
+if err != nil {
+	t.Fatal(err)
+}
+```
+
+A failed run comes back as a `*herder.FailedError` with the `Code` and
+`Phase` to match on. `run.Done()` closes if the fleet dies after ready, and
+`run.Err()` says why. `Stop` takes no context: it always goes through
+SIGTERM so the herder removes its containers, and kills only after the stop
+timeout plus `herder.Slack`.
+
+### Driving the herder from other languages
+
+Harnesses in other languages read the same protocol, described in
+[the compatibility page](COMPATIBILITY.md#the-herder-protocol). JSON Schema
+documents (draft 2020-12) for the `--devices` request and each stdout event
+live in [`herder/schema/`](../herder/schema), with example documents in
+`herder/schema/examples/`. They are part of the herder's stable contract, so
+a harness can validate the request it builds and each event line it reads:
+
+| Document | Schema |
+|---|---|
+| `--devices` request | `request.schema.json` |
+| `started` event | `started.schema.json` |
+| `ready` event | `ready.schema.json` |
+| `failed` event | `failed.schema.json` |
+| `stopped` event | `stopped.schema.json` |
+
+Pick the event schema by the line's `event` field. The event schemas accept
+fields and failure codes added within protocol 1, so they keep validating a
+newer herder's output. Treat a failure code you don't know as a failure.
+
 ## Configuring a fleet
 
 Three ways to say what devices to run, in increasing order of control.

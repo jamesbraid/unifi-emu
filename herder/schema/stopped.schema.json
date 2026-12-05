@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/stopped.schema.json",
+  "title": "unifi-emu-herder stopped event",
+  "description": "The terminal clean-stop event: a stop was handled and every device container was removed. A run ends with exactly one stopped or failed event. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored.",
+  "type": "object",
+  "required": ["protocol", "event", "run_id", "reason"],
+  "properties": {
+    "protocol": { "const": 1 },
+    "event": { "const": "stopped" },
+    "run_id": { "type": "string", "pattern": "^.+$" },
+    "reason": {
+      "description": "signal: the herder handled SIGTERM or SIGINT. canceled: the run was cancelled without a signal.",
+      "enum": ["signal", "canceled"]
+    }
+  }
+}

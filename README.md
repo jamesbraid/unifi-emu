@@ -35,7 +35,7 @@ fleet of them, deterministic and scriptable.
   client.
 - **A herder** (`unifi-emu-herder`) — start a fleet as containers on a Docker
   network you already own, and read back their MACs, serials, and addresses as
-  NDJSON on stdout.
+  NDJSON on stdout. Go harnesses drive it with the `herder` package.
 
 It covers the current UniFi AP, switch, and gateway lineup, adopts all the way to
 connected against a real controller, and survives a controller-requested
@@ -76,8 +76,8 @@ permanently disconnected. The whole point is real, connected, adoptable devices.
   CI service, and the integration suite.
 - [Protocol spec](docs/PROTOCOL.md) — the wire-level UniFi device protocol
   (inform and L2 discovery), for reusing or porting it to other firmware.
-- [Compatibility](docs/COMPATIBILITY.md) — what the `inform` and `discovery`
-  packages and the herder protocol promise, and which changes bump the minor
+- [Compatibility](docs/COMPATIBILITY.md) — what the `inform`, `discovery` and
+  `herder` packages and the herder protocol promise, and which changes bump the minor
   version.
 - [Design](docs/DESIGN.md) — architecture, and how it plugs into go-unifi and the
   Terraform provider.

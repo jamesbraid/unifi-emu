@@ -1,0 +1,1 @@
+{"protocol":1,"event":"ready","run_id":"3f9c01ab","devices":[{"index":0,"model":"USM8P","mac":"02:5e:41:07:c2:19","serial":"025E4107C219","name":"emu-usm8p-025e4107c219","ip":"172.28.0.4"},{"index":1,"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","serial":"AP0001","name":"ap-under-test","ip":"172.28.0.4"}]}

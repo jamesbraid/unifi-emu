@@ -3,8 +3,8 @@
 Other projects build on two parts of unifi-emu. Go modules import the
 `inform`, `discovery` and `catalog` packages. Test harnesses in ubitofu,
 go-unifi and terraform-provider-unifi run `unifi-emu-herder` and read its
-output. This page says what those callers can rely on and what counts as
-breaking them.
+output, and Go harnesses can do that through the `herder` package. This page
+says what those callers can rely on and what counts as breaking them.
 
 ## Versioning
 
@@ -114,9 +114,45 @@ Not breaking:
 - The contents of the inform payload a `Session` builds and the commands it
   answers. They follow what real devices send and grow in patch releases.
 
+## The `herder` package
+
+`github.com/jamesbraid/unifi-emu/herder` holds the protocol's wire types and a
+client that runs the herder process. The herder itself encodes its events with
+these types, so the package and the process cannot drift apart. It imports only
+the standard library.
+
+Stable: every exported identifier, with its signature, under the same rules as
+`inform` above. That covers `ProtocolVersion`, `RequestVersion`, `Phase`,
+`Code` and their constants, `Codes`, the `Code` methods, the event, device and
+request structs, `FailedError`, the `Err*` sentinels, `Options`, `Start`, `Run`
+and its methods, and the timeout constants.
+
+The client's behaviour is stable too:
+
+- `Start` runs `Options.Binary` with the request on stdin and closes stdin. It
+  passes `--startup-timeout` and `--stop-timeout` every time, so the client and
+  the herder share a clock. It never ties the process to a context.
+- With `Options.Env` nil, the child gets this process's environment minus
+  `TESTCONTAINERS_RYUK_DISABLED`.
+- `Run.Ready` returns the ready devices in request order and checks each one
+  against its request entry by index.
+- Every client-side wait is the herder's own timeout plus `Slack`.
+- `Run.Stop` sends SIGTERM, waits for the terminal event and reaps the process,
+  within the stop timeout plus `Slack`. Only then does it kill.
+- `Run.RunID` returns the `started` event's id from the moment it arrives,
+  including after `Ready` fails, after `Stop` and after a kill.
+- Unknown event fields are ignored, an unknown failure code is a
+  `*FailedError`, and stderr is never parsed.
+
+Not breaking: new exported identifiers, new `Options` fields whose zero value
+keeps the old behaviour, error text, and new codes and event fields as allowed
+for the protocol below. Adding a code here is how the herder starts reporting
+it.
+
 ## The herder protocol
 
-The herder is consumed as a process, not a Go API. Its protocol version is 1.
+The herder is consumed as a process. The `herder` package is one way to drive
+it; the protocol below is the contract either way. Its protocol version is 1.
 Every stdout event carries `"protocol": 1`.
 
 ### Stable
@@ -165,11 +201,13 @@ Stdout carries one JSON event per line and nothing else:
 
 `started` comes first, exactly once. `ready` comes at most once. The run ends
 with exactly one `failed` or `stopped`. `devices` are in request order, and
-`index` is the position in the request.
+`index` is the position in the request. Every field in the table is always
+present except `cause`; a `failed` event with no particular devices carries an
+empty `devices` list. `cleanup_complete` is false exactly when `code` is
+`cleanup_failed`.
 
 Failure codes, the phases each may appear in, and their exit statuses are
-fixed by the matrix in
-[`internal/herder/protocol.go`](../internal/herder/protocol.go). Match on
+fixed by the matrix in [`herder/protocol.go`](../herder/protocol.go). Match on
 `code`. `message` is a fixed summary per code with no run detail in it.
 
 Exit statuses:
@@ -180,6 +218,16 @@ Exit statuses:
   a `failed` event. If stdout is broken or the herder cannot start, there is
   no event, only a diagnostic on stderr.
 - 2: the command line was wrong. Nothing was written to stdout.
+
+JSON Schemas (draft 2020-12) in [`herder/schema/`](../herder/schema) state the
+request and the four events in machine-readable form, for harnesses that
+cannot import the `herder` package. They are part of this contract and change
+under the same rules: the request schema rejects unknown fields as the herder
+does, and the event schemas accept them, because fields are added within a
+version. `failed.schema.json` holds the phases each known code may appear in
+and the `cleanup_complete` rule. It accepts any other lowercase snake_case
+code in any phase, because a new code is not breaking, so an older copy keeps
+validating a newer herder's events. Treat a code you don't know as a failure.
 
 ### Breaking
 
@@ -208,7 +256,9 @@ Exit statuses:
 - Rewording a `message`.
 - Anything on stderr, including device logs.
 
-Nothing compares either surface with the last release automatically. The
+Nothing compares these surfaces with the last release automatically. The
 tests in `internal/herder` and `cmd/unifi-emu-herder` pin the event shapes, the
-code/phase/exit matrix, the request rules and the flag defaults. A change that
+code/phase/exit matrix, the request rules and the flag defaults, and the tests
+in `herder` pin the client against a scripted stand-in herder, and the schemas
+against the Go types, the code matrix and their examples. A change that
 needs one of those tests rewritten is a candidate for a minor bump.

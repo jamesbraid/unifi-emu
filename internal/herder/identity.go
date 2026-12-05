@@ -2,7 +2,6 @@ package herder
 
 import (
 	"crypto/rand"
-	"fmt"
 	"io"
 	"net"
 	"strings"
@@ -327,9 +326,4 @@ func dnsLabel(s string) bool {
 		}
 	}
 	return true
-}
-
-// String renders an identity for stderr diagnostics.
-func (id Identity) String() string {
-	return fmt.Sprintf("device %d %s %s", id.Index, id.Model, id.MAC)
 }

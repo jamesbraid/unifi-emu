@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/ready.schema.json",
+  "title": "unifi-emu-herder ready event",
+  "description": "Every requested device is healthy. Written at most once, after started and before the terminal event. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored.",
+  "type": "object",
+  "required": ["protocol", "event", "run_id", "devices"],
+  "properties": {
+    "protocol": { "const": 1 },
+    "event": { "const": "ready" },
+    "run_id": { "type": "string", "pattern": "^.+$" },
+    "devices": {
+      "description": "One entry per requested device, in request order.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/device" }
+    }
+  },
+  "$defs": {
+    "device": {
+      "description": "A device's public identity plus the IPv4 address Docker assigned on the caller's network. Devices batched into one container share an address; the controller keys on mac.",
+      "type": "object",
+      "required": ["index", "model", "mac", "serial", "name", "ip"],
+      "properties": {
+        "index": {
+          "description": "The device's position in the request.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "model": { "type": "string", "pattern": "^[ -~]+$" },
+        "mac": {
+          "description": "Lowercase, colon-separated, locally administered unicast.",
+          "type": "string",
+          "pattern": "^[0-9a-f][26ae](:[0-9a-f]{2}){5}$"
+        },
+        "serial": { "type": "string", "pattern": "^[ -~]{1,12}$" },
+        "name": {
+          "description": "A lowercase RFC 1123 label of at most 63 bytes.",
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+        },
+        "ip": {
+          "type": "string",
+          "format": "ipv4",
+          "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$"
+        }
+      }
+    }
+  }
+}

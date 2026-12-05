@@ -1,0 +1,1 @@
+{"protocol":1,"event":"failed","run_id":"3f9c01ab","phase":"cleanup","code":"cleanup_failed","cause":"device_unhealthy","message":"one or more device containers remain after cleanup","cleanup_complete":false,"devices":[{"index":1,"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","serial":"AP0001","name":"ap-under-test"}]}

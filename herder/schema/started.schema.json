@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/started.schema.json",
+  "title": "unifi-emu-herder started event",
+  "description": "The first line on stdout, written exactly once before the request is read. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored.",
+  "type": "object",
+  "required": ["protocol", "event", "run_id"],
+  "properties": {
+    "protocol": { "const": 1 },
+    "event": { "const": "started" },
+    "run_id": {
+      "description": "The run's id. Every later event repeats it.",
+      "type": "string",
+      "pattern": "^.+$"
+    }
+  }
+}

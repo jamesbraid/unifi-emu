@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/failed.schema.json",
+  "title": "unifi-emu-herder failed event",
+  "description": "The terminal failure event. A run ends with exactly one failed or stopped event. Match on code; message is a fixed summary per code that may be reworded. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored. A later herder may also report a new code, for a failure that had no code before, so code is an open set: the schema checks the phases of the codes it knows and accepts any other. Treat an unknown code as a failure.",
+  "type": "object",
+  "required": ["protocol", "event", "run_id", "phase", "code", "message", "cleanup_complete", "devices"],
+  "properties": {
+    "protocol": { "const": 1 },
+    "event": { "const": "failed" },
+    "run_id": { "type": "string", "pattern": "^.+$" },
+    "phase": { "$ref": "#/$defs/phase" },
+    "code": { "$ref": "#/$defs/code" },
+    "cause": {
+      "description": "The failure that led to an incomplete cleanup. Present only with code cleanup_failed, and may be missing even then.",
+      "$ref": "#/$defs/code"
+    },
+    "message": { "type": "string" },
+    "cleanup_complete": {
+      "description": "Every device container was removed before this event was written. False exactly when code is cleanup_failed.",
+      "type": "boolean"
+    },
+    "devices": {
+      "description": "The devices the failure belongs to, empty when it belongs to the request or the daemon.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/device" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "code": { "const": "cleanup_failed" } } },
+      "then": { "properties": { "cleanup_complete": { "const": false } } },
+      "else": {
+        "properties": { "cleanup_complete": { "const": true } },
+        "not": { "required": ["cause"] }
+      }
+    },
+    { "$ref": "#/$defs/phases" }
+  ],
+  "$defs": {
+    "phase": {
+      "description": "The stage the failure happened in.",
+      "enum": ["validate", "pull", "start", "health", "runtime", "cleanup"]
+    },
+    "code": {
+      "description": "A stable public failure code. The codes protocol 1 defines today are the ones named in phases below; a later herder may add more.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "phases": {
+      "description": "The phases each known code may be reported in. A code not listed here may appear in any phase.",
+      "allOf": [
+        { "if": { "properties": { "code": { "const": "capability_unsupported" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "cleanup_failed" } } }, "then": { "properties": { "phase": { "enum": ["cleanup"] } } } },
+        { "if": { "properties": { "code": { "const": "container_start_failed" } } }, "then": { "properties": { "phase": { "enum": ["start"] } } } },
+        { "if": { "properties": { "code": { "const": "device_exited" } } }, "then": { "properties": { "phase": { "enum": ["health", "runtime"] } } } },
+        { "if": { "properties": { "code": { "const": "device_restarted" } } }, "then": { "properties": { "phase": { "enum": ["runtime"] } } } },
+        { "if": { "properties": { "code": { "const": "device_unhealthy" } } }, "then": { "properties": { "phase": { "enum": ["health", "runtime"] } } } },
+        { "if": { "properties": { "code": { "const": "docker_unavailable" } } }, "then": { "properties": { "phase": { "enum": ["validate", "pull", "start", "health", "runtime"] } } } },
+        { "if": { "properties": { "code": { "const": "docker_version_unsupported" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "endpoint_mac_mismatch" } } }, "then": { "properties": { "phase": { "enum": ["start"] } } } },
+        { "if": { "properties": { "code": { "const": "image_invalid" } } }, "then": { "properties": { "phase": { "enum": ["pull"] } } } },
+        { "if": { "properties": { "code": { "const": "image_pull_failed" } } }, "then": { "properties": { "phase": { "enum": ["pull"] } } } },
+        { "if": { "properties": { "code": { "const": "inform_url_invalid" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "invalid_request" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "invalid_runtime_config" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "network_detached" } } }, "then": { "properties": { "phase": { "enum": ["runtime"] } } } },
+        { "if": { "properties": { "code": { "const": "network_not_found" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "reaper_disabled" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "startup_timeout" } } }, "then": { "properties": { "phase": { "enum": ["validate", "pull", "start", "health"] } } } },
+        { "if": { "properties": { "code": { "const": "synthetic_image_required" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } },
+        { "if": { "properties": { "code": { "const": "synthetic_model_unknown" } } }, "then": { "properties": { "phase": { "enum": ["validate"] } } } }
+      ]
+    },
+    "device": {
+      "description": "A device's public identity. Failed events never carry an ip.",
+      "type": "object",
+      "required": ["index", "model", "mac", "serial", "name"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "model": { "type": "string", "pattern": "^[ -~]+$" },
+        "mac": { "type": "string", "pattern": "^[0-9a-f][26ae](:[0-9a-f]{2}){5}$" },
+        "serial": { "type": "string", "pattern": "^[ -~]{1,12}$" },
+        "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$" }
+      }
+    }
+  }
+}

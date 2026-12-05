@@ -4,27 +4,21 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+
+	wire "github.com/jamesbraid/unifi-emu/herder"
 )
 
 // requestVersion is the only device-request version this protocol accepts.
-const requestVersion = 1
+const requestVersion = wire.RequestVersion
 
 // Request is the one strict JSON document the herder reads from --devices.
-type Request struct {
-	Version int             `json:"version"`
-	Devices []RequestDevice `json:"devices"`
-}
+type Request = wire.Request
 
 // RequestDevice is one requested device. Only model is required; the herder
 // fills the rest. There is deliberately no ip field: Docker and the selected
 // runtime decide the address after the container joins the caller's network,
 // so a supplied one could only be a lie, and the strict decoder rejects it.
-type RequestDevice struct {
-	Model  string `json:"model"`
-	MAC    string `json:"mac"`
-	Serial string `json:"serial"`
-	Name   string `json:"name"`
-}
+type RequestDevice = wire.RequestDevice
 
 // DecodeRequest reads exactly one device request from r. Unknown fields, a
 // trailing document, an unsupported version and an empty device list are all

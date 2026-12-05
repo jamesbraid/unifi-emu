@@ -1062,7 +1062,8 @@ several days).
    TNBU packet. Keep informing through the 404s. One more benign reply: for
    about a minute after a device is *forgotten* in the controller, its informs
    get **HTTP 400 with an empty body** before the 404s resume (Network
-   10.6.106). Treat it the same way.
+   10.6.106). Treat it the same way. See *Forgetting a device* below for how
+   11.0.99 differs.
 2. An operator, or an API call, adopts the device on the controller.
 3. On a later inform, the controller delivers a new authkey through one of the
    two channels below. The device adopts the new key, updates its `inform_url`
@@ -1112,13 +1113,31 @@ blinking and `unset-locate` to stop (Network 10.6 names; older builds sent
 `locate`/`unlocate`). The device answers by reporting `locating` `true` or
 `false` on its next inform, which is what the UI watches; nothing else changes.
 
-Two related resets arrive as `cmd` replies, handled like `set-adopt`.
-**`setdefault`** (factory reset) clears `adopted`, resets the key to
-`DefaultKey` and `cfgversion` to `"0"`, drops back to CBC, and forgets any
-provisioned config. **`reboot`** and **`upgrade`** both reset the uptime clock
-as a real reboot would. `upgrade` also carries a target firmware version the
-device adopts. Each needs the device to keep informing afterward for the new
-state to reach the controller.
+Two related resets arrive as `cmd` replies, handled like `set-adopt`, and
+also as reply envelopes of their own (below). **`setdefault`** (factory reset)
+clears `adopted`, resets the key to `DefaultKey` and `cfgversion` to `"0"`,
+drops back to CBC, and forgets any provisioned config and the client block
+list. **`reboot`** and **`upgrade`** both reset the uptime clock as a real
+reboot would. `upgrade` also carries a target firmware version the device
+adopts. Each needs the device to keep informing afterward for the new state to
+reach the controller.
+
+### Forgetting a device
+
+What a forgotten device sees depends on the controller version:
+
+- **Network 10.6.106** (our own runs). The device's informs get HTTP 400 with
+  an empty body for about a minute, then the 404s of a pending device resume.
+- **Network 11.0.99** (disunified's reply logs, 2026-11-16). The first inform
+  on the adopted key after the Forget is answered with a `setdefault`
+  envelope, `{"_type": "setdefault", "server_time_in_utc": "..."}`, once.
+  Every later inform on that key gets HTTP 400 with an empty body, and keeps
+  getting it. A device that missed the one `setdefault`, for instance because
+  it was down at the time, stays refused until it resets itself. disunified
+  saw no empty-body 400 on an adopted key that had not been forgotten in
+  about 500 000 informs, so a long run of them is a fair sign of a missed
+  Forget. A 400 with a body, such as `invalid inform_ip`, is about the
+  inform, not the key.
 
 ## Commands
 
@@ -1134,8 +1153,29 @@ envelope:
 | `cmd` | A command is waiting for the device. | `cmd`, plus whatever keys that command takes |
 | `reboot` | Restart on this inform. | `soft` (bool), `delay` (long, seconds) |
 | `upgrade` | Install firmware. | `url` (string), `version` (string) |
+| `upgrade2` | Install firmware. | handled as `upgrade` |
 | `setdefault` | Return to factory state. | — |
 | `geo_ip_update` | Refresh the GeoIP database. | the database itself |
+
+The `reboot` and `setdefault` envelopes have been captured. The UI's Restart
+of a switch arrived on Network 10.6.106 as `{"_type": "reboot", "reboot_type":
+"soft", "datetime": "...", "device_id": "...", "time": ...}`, with
+`reboot_type` as a string rather than a `soft` boolean. A Forget arrived on
+11.0.99 as a bare `setdefault` envelope (*Forgetting a device*, above). Both
+come from disunified's reply logs. `upgrade2` comes from disunified's handling
+and has no capture; it is treated as `upgrade`, in this envelope and as a
+`cmd`.
+
+A `setparam` that pushes `system_cfg` carries the push's version as a
+top-level `cfgversion`, and that is the version to report back once the file
+is applied. When `system_cfg` is present, prefer it over the `cfgversion` line
+in `mgmt_cfg`.
+
+`blocked_sta` is the site's client block list: the blocked clients' MACs,
+lowercase and colon-separated, one per line, and `""` when nobody is blocked.
+On Network 11.0.99 it comes in every `setparam` a switch gets (disunified's
+reply logs). The newest block was listed first in the one two-client capture.
+Treat the list as unordered.
 
 `server_time_in_utc` (milliseconds since the epoch) is stamped onto **every**
 reply whatever the `_type`, and is never absent. A device may use it as a clock
@@ -1155,7 +1195,7 @@ beside `_type` and `cmd`:
 | `relayctl` | `outlet_table` — a selection list whose entries carry an `index` and nothing else; `time` (epoch milliseconds, **as a string**); optionally `period`, `action`, `delay_time_to_off`, `delay_time_to_on` | Act on the outlets named in the selection, then report the resulting `outlet_table[].relay_state`. There is no acknowledgement field — the reported relay states are the acknowledgement. One variant of this command carries no selection list at all, so treat an absent `outlet_table` as valid rather than malformed. |
 | `power-cycle` | `port` (int, 1-based PoE port), `unit_id` (int, **omitted entirely** when not stacked) | Drop and restore PoE on that port; reflect the transient in `port_table[].poe_enable` / `.up`. PoE ports only — there is no outlet equivalent. |
 | `rps-port-recovery` | `port` (int, from `rps.rps_port_table[].port_idx`) | Clear that output's `port_error_disabled`, resume delivering power, report the cleared state. |
-| `port-recovery` | `port` (int), `unit_id` (omitted when not stacked), `id` | Clear `port_table[<port>].error_disabled`. |
+| `port-recovery` | `port` (int), `unit_id` (omitted when not stacked), `id` | Clear `port_table[<port>].error_disabled`. The UI posts `port_idx` to the controller and the device receives `port` (Network 11.0.99, disunified's capture); a device may fall back to `port_idx` when `port` is absent. |
 | `clear-counters` | `port` (int), `unit_id` (omitted when not stacked) | Zero that port's byte/packet/error counters and report the zeroed values. |
 | `clear-all-counters` | `unit_id` (omitted when not stacked) | The same, for every port. |
 | `unpair` | no parameters | Drop the pairing with the paired peer and report the new pairing state. |
@@ -1216,6 +1256,13 @@ once the artifact has been collected. `set-etherlight-mode` (`mode`) is answered
 with a top-level `etherlight_mode`. `show-lcm-tracker` (`tracker_seed`) /
 `hide-lcm-tracker`, `calibrate` (`enabled`) and `mesh-halt` (`timeout`, long
 seconds) round out the set.
+
+`block-sta` / `unblock-sta` (`mac`, the client's MAC) go to every switch on its
+next inform when a client is blocked or unblocked (Network 11.0.99,
+disunified's reply logs). A `setparam` with the whole `blocked_sta` list follows
+within a few informs and is the authority. A device can apply the command to
+the list it already holds. It cannot build a list from the command alone,
+because one MAC says nothing about the clients already blocked.
 
 ### How a command is acknowledged
 

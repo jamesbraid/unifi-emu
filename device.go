@@ -246,6 +246,14 @@ func (d *device) applyResponse(body []byte) {
 			}
 		case inform.EffectRPSPortRecovery:
 			logs = append(logs, fmt.Sprintf("%s: RPS port %s recovery requested (emulated)", d.spec.MAC, e.Text))
+		case inform.EffectPortRecovery:
+			logs = append(logs, fmt.Sprintf("%s: port %s recovery requested (emulated)", d.spec.MAC, e.Text))
+		case inform.EffectBlockedSTA:
+			if e.Text != "" {
+				logs = append(logs, fmt.Sprintf("%s: blocked clients now %s", d.spec.MAC, e.Text))
+			} else {
+				logs = append(logs, fmt.Sprintf("%s: no clients blocked", d.spec.MAC))
+			}
 		case inform.EffectWireGuardKeypair:
 			logs = append(logs, fmt.Sprintf("%s: WireGuard keypair requested (%s), answering on the next inform", d.spec.MAC, e.Text))
 		case inform.EffectSpeedTest:

@@ -3,9 +3,12 @@ package inform
 import (
 	"encoding/json"
 	"fmt"
+	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Session is the device-side inform protocol state machine. It holds the
@@ -35,6 +38,12 @@ type Session struct {
 	// next inform carries it. Most commands are acknowledged by the state
 	// the controller reads back; a few are answered by a notification.
 	cmdReply map[string]any
+	// blockedSTA is the controller's client block list from the last
+	// setparam that carried blocked_sta, normalized and sorted.
+	// blockedSTAKnown says one has: before that, a block-sta command
+	// cannot be applied, because one MAC is not the whole list.
+	blockedSTA      []string
+	blockedSTAKnown bool
 }
 
 // NewSession starts a device on the default adoption key, pending, informing at
@@ -238,10 +247,14 @@ type informResponse struct {
 	Interval  int    `json:"interval"`
 	MgmtCfg   string `json:"mgmt_cfg"`
 	SystemCfg string `json:"system_cfg"` // device config file, one key=value per line
-	// Command arguments. Port is the target of power-cycle and
-	// rps-port-recovery; SourceInterface is the speed-test source, which
-	// the controller sends in the literal "if!<ifname>" form.
+	// Command arguments. Port is the target of power-cycle,
+	// port-recovery and rps-port-recovery; SourceInterface is the
+	// speed-test source, which the controller sends in the literal
+	// "if!<ifname>" form. PortIdx is port-recovery's fallback when port
+	// is absent: the UI posts port_idx to the controller, which sends it
+	// on to the device as port (Network 11.0.99).
 	Port            int    `json:"port"`
+	PortIdx         int    `json:"port_idx"`
 	UnitID          int    `json:"unit_id"`
 	SourceInterface string `json:"source_interface"`
 	// OutletTable is relayctl's selection list: the controller names the
@@ -256,6 +269,12 @@ type informResponse struct {
 	// RequestID identifies a command that expects an answer; the answer
 	// echoes it so the controller can pair the two.
 	RequestID string `json:"request_id"`
+	// BlockedSTA is the client block list a setparam carries:
+	// newline-separated MACs, "" for none. A pointer, because an absent
+	// field leaves the list alone while an empty one clears it.
+	BlockedSTA *string `json:"blocked_sta"`
+	// MAC is the client block-sta and unblock-sta act on.
+	MAC string `json:"mac"`
 }
 
 // EffectKind names what Apply did, so a runtime can drive its own state and
@@ -281,6 +300,8 @@ const (
 	EffectSpeedTest        // Text = the source interface, "" if none
 	EffectWireGuardKeypair // Text = the request id being answered
 	EffectLocate           // Text = "on" or "off": the locate LED state the controller asked for
+	EffectPortRecovery     // Text = the port whose error-disabled state is to be cleared
+	EffectBlockedSTA       // Text = the blocked client MACs, comma-separated, "" for none
 )
 
 // Effect is one thing Apply did. Text and Interval carry the kind's payload.
@@ -307,23 +328,34 @@ func (s *Session) Apply(now time.Time, body []byte) []Effect {
 		return s.applySetparam(r)
 	case "setstate":
 		return s.applySetstate(body, r.Cfgversion)
+	case "reboot", "setdefault":
+		// Both also arrive as envelopes of their own rather than as a
+		// cmd: the UI's Restart as {"_type":"reboot","reboot_type":"soft"}
+		// (Network 10.6.106) and a Forget of a connected device as
+		// {"_type":"setdefault"} (Network 11.0.99). They mean what the
+		// commands mean.
+		return s.applyCmd(now, informResponse{Cmd: r.Type})
 	case "noop":
 		if r.Interval > 0 {
 			return []Effect{{Kind: EffectInterval, Interval: time.Duration(r.Interval) * time.Second}}
 		}
 		return nil
-	case "upgrade":
-		// Emulate a flash-and-reboot: adopt the target version and restart
-		// uptime, so the next inform completes the controller-held upgrade.
-		version := r.Version
-		if version != "" {
-			s.desc.Version = version
-		}
-		s.bootTime = now
-		return []Effect{{Kind: EffectUpgraded, Text: version}}
+	case "upgrade", "upgrade2":
+		return s.applyUpgrade(now, r.Version)
 	default:
 		return []Effect{{Kind: EffectUnknownType, Text: r.Type}}
 	}
+}
+
+// applyUpgrade emulates a flash-and-reboot: adopt the target version and
+// restart uptime, so the next inform completes the controller-held upgrade.
+// upgrade2 is handled the same way.
+func (s *Session) applyUpgrade(now time.Time, version string) []Effect {
+	if version != "" {
+		s.desc.Version = version
+	}
+	s.bootTime = now
+	return []Effect{{Kind: EffectUpgraded, Text: version}}
 }
 
 func (s *Session) applyCmd(now time.Time, r informResponse) []Effect {
@@ -346,6 +378,7 @@ func (s *Session) applyCmd(now time.Time, r informResponse) []Effect {
 		s.outletRelay = nil
 		s.cmdReply = nil
 		s.locating = false
+		s.blockedSTA, s.blockedSTAKnown = nil, false
 		return []Effect{{Kind: EffectFactoryReset}}
 	case "reboot":
 		s.bootTime = now
@@ -365,6 +398,19 @@ func (s *Session) applyCmd(now time.Time, r informResponse) []Effect {
 			idx = append(idx, strconv.Itoa(o.Index))
 		}
 		return []Effect{{Kind: EffectRelayCtl, Text: strings.Join(idx, ",")}}
+	case "upgrade", "upgrade2":
+		return s.applyUpgrade(now, r.Version)
+	case "port-recovery":
+		// The UI's Re-enable on a port that BPDU guard or loop
+		// protection has shut. The device clears the port's
+		// error-disabled state and reports it on the next inform.
+		port := r.Port
+		if port == 0 {
+			port = r.PortIdx
+		}
+		return []Effect{{Kind: EffectPortRecovery, Text: strconv.Itoa(port)}}
+	case "block-sta", "unblock-sta":
+		return s.applyBlockCmd(r)
 	case "rps-port-recovery":
 		return []Effect{{Kind: EffectRPSPortRecovery, Text: strconv.Itoa(r.Port)}}
 	case "speed-test":
@@ -417,6 +463,11 @@ func (s *Session) applySetparam(r informResponse) []Effect {
 			useAESGCM = v
 		}
 	}
+	// A config push carries its own version at the top level, next to
+	// system_cfg, and that is the one the controller expects back.
+	if r.SystemCfg != "" && r.Cfgversion != "" {
+		cfgvers = r.Cfgversion
+	}
 	if cfgvers != "" {
 		s.cfgversion = cfgvers
 	}
@@ -432,7 +483,57 @@ func (s *Session) applySetparam(r informResponse) []Effect {
 		}
 	}
 	effects = append(effects, s.applySystemCfg(r.SystemCfg)...)
+	if r.BlockedSTA != nil {
+		macs := parseBlockedSTA(*r.BlockedSTA)
+		if !s.blockedSTAKnown || !slices.Equal(macs, s.blockedSTA) {
+			s.blockedSTA, s.blockedSTAKnown = macs, true
+			effects = append(effects, Effect{Kind: EffectBlockedSTA, Text: strings.Join(macs, ",")})
+		}
+	}
 	return effects
+}
+
+// parseBlockedSTA reads a setparam's blocked_sta: newline-separated MACs,
+// returned lowercase, colon-separated, sorted and without duplicates.
+// Commas and other whitespace separate too, and a token that is not a MAC
+// is dropped.
+func parseBlockedSTA(v string) []string {
+	var out []string
+	for _, tok := range strings.FieldsFunc(v, func(r rune) bool {
+		return r == ',' || r == ';' || unicode.IsSpace(r)
+	}) {
+		hw, err := net.ParseMAC(tok)
+		if err != nil || len(hw) != 6 {
+			continue
+		}
+		out = append(out, hw.String())
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// applyBlockCmd applies block-sta or unblock-sta. The controller sends one
+// to each switch as soon as a client is blocked or unblocked, and follows up
+// within a few informs with a setparam whose blocked_sta is the whole list,
+// which stays the authority. A command is applied only onto a list a
+// setparam has already given: before that, one MAC says nothing about the
+// rest.
+func (s *Session) applyBlockCmd(r informResponse) []Effect {
+	hw, err := net.ParseMAC(r.MAC)
+	if err != nil || len(hw) != 6 || !s.blockedSTAKnown {
+		return nil
+	}
+	mac := hw.String()
+	macs := slices.DeleteFunc(slices.Clone(s.blockedSTA), func(m string) bool { return m == mac })
+	if r.Cmd == "block-sta" {
+		macs = append(macs, mac)
+		slices.Sort(macs)
+	}
+	if slices.Equal(macs, s.blockedSTA) {
+		return nil
+	}
+	s.blockedSTA = macs
+	return []Effect{{Kind: EffectBlockedSTA, Text: strings.Join(macs, ",")}}
 }
 
 // applySystemCfg reads the device configuration file the controller pushes

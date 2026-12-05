@@ -94,7 +94,7 @@ func newDockerITest(t *testing.T) *dockerITest {
 	it.network = net.Name
 
 	it.startInformSink()
-	t.Cleanup(func() { it.assertNoRunContainers() })
+	t.Cleanup(it.finish)
 	return it
 }
 
@@ -201,7 +201,6 @@ func (it *dockerITest) runHerder(request string, opts ...func(*Options)) (int, [
 		opt(&options)
 	}
 	it.trackRun(runID)
-	it.t.Cleanup(func() { it.removeRunContainers(runID) })
 	exit := Run(it.ctx, options)
 	return exit, parseEvents(it.t, stdout.String()), stderr.String()
 }
@@ -285,6 +284,19 @@ func (it *dockerITest) trackedRuns() []string {
 	return append([]string(nil), it.runIDs...)
 }
 
+// finish runs when the test ends. It checks for leftovers first and only then
+// force-removes them, so a leak fails the test instead of being swept away
+// before anything looks. The removal is the backstop that keeps a failed run
+// from littering a shared daemon.
+func (it *dockerITest) finish() {
+	it.assertNoRunContainers()
+	for _, runID := range it.trackedRuns() {
+		it.removeRunContainers(runID)
+	}
+}
+
+// removeRunContainers force-removes a run's containers with their anonymous
+// volumes, which a bare "docker rm -f" leaves behind.
 func (it *dockerITest) removeRunContainers(runID string) {
 	listed, err := it.api.ContainerList(context.Background(), client.ContainerListOptions{
 		All: true, Filters: make(client.Filters).Add("label", labelRun+"="+runID),
@@ -293,7 +305,7 @@ func (it *dockerITest) removeRunContainers(runID string) {
 		return
 	}
 	for _, c := range listed.Items {
-		_ = exec.Command("docker", "rm", "-f", c.ID).Run()
+		_ = exec.Command("docker", "rm", "-f", "-v", c.ID).Run()
 	}
 }
 
@@ -301,7 +313,10 @@ func (it *dockerITest) removeRunContainers(runID string) {
 // that the caller's own network survived.
 func (it *dockerITest) assertNoRunContainers() {
 	for _, runID := range it.trackedRuns() {
-		if n := it.runContainerCount(runID); n > 0 {
+		switch n := it.runContainerCount(runID); {
+		case n < 0:
+			it.t.Errorf("could not list containers for run %s, so a leak cannot be ruled out", runID)
+		case n > 0:
 			it.t.Errorf("%d container(s) from run %s survived the test", n, runID)
 		}
 	}

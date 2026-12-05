@@ -149,6 +149,33 @@ keeps the old behaviour, error text, and new codes and event fields as allowed
 for the protocol below. Adding a code here is how the herder starts reporting
 it.
 
+## Checked on every pull request
+
+The `apidiff` workflow (`.github/workflows/apidiff.yaml`) runs x/exp's
+`apidiff` on every pull request. For each stable Go package (`inform`,
+`discovery`, `catalog`, `catalog/capbits` and `herder`) it compares the
+exported API at the pull request's head with the point where it branched from
+its base. A package the base does not have yet is skipped. Any incompatible
+change fails the job, and the log names the package and the identifier, for
+example:
+
+```
+inform:
+- ParseKey: removed
+```
+
+The job also fails if `apidiff` cannot load a package, so a Go upgrade that
+outruns the pinned `apidiff` shows up as a red check instead of a silent pass.
+Bump the pin in the workflow when that happens.
+
+To make an intended break, add the `breaking-change` label to the pull request.
+That skips the job. The next release is then a minor bump, and its notes must
+name the break.
+
+`apidiff` sees types, not behaviour. It cannot tell that the bytes `Encode`
+writes or the packets `Decode` accepts have changed; only the package tests
+guard the wire format.
+
 ## The herder protocol
 
 The herder is consumed as a process. The `herder` package is one way to drive
@@ -256,7 +283,7 @@ validating a newer herder's events. Treat a code you don't know as a failure.
 - Rewording a `message`.
 - Anything on stderr, including device logs.
 
-Nothing compares these surfaces with the last release automatically. The
+Nothing compares the herder protocol with the last release automatically. The
 tests in `internal/herder` and `cmd/unifi-emu-herder` pin the event shapes, the
 code/phase/exit matrix, the request rules and the flag defaults, and the tests
 in `herder` pin the client against a scripted stand-in herder, and the schemas

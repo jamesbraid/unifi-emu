@@ -1,0 +1,52 @@
+name: apidiff
+
+# Fails a pull request that changes the exported Go API of a stable package
+# incompatibly; docs/COMPATIBILITY.md lists them. An intended break gets the
+# breaking-change label, which skips the job.
+#
+# x/exp's apidiff is called directly because it exits non-zero when it cannot
+# load a package. go-apidiff ignores load errors, so a Go upgrade its pinned
+# x/tools cannot read turns it into a check that always passes.
+#
+# A workflow of its own so that labelling a pull request re-runs only this.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  apidiff:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    steps:
+      # The PR head, not the default merge commit, which would count base
+      # branch changes made since the branch point as part of this PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Bump by hand. A Go upgrade this x/exp cannot load fails the job here.
+      - run: go install golang.org/x/exp/cmd/apidiff@v0.0.0-20261204235906-32bfc6760be1
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The merge base, not base.sha: once the base branch moves past the
+          # branch point, API added there since would look removed here.
+          base="$RUNNER_TEMP/base"
+          git worktree add -q --detach "$base" "$(git merge-base "$BASE" "$HEAD")"
+          fail=0
+          for p in inform discovery catalog catalog/capbits herder; do
+            [ -d "$base/$p" ] || continue # new package: nothing to break
+            api="$RUNNER_TEMP/$(echo "$p" | tr / _).api"
+            (cd "$base" && apidiff -w "$api" "./$p")
+            out=$(apidiff -incompatible "$api" "./$p")
+            # apidiff exits 0 on an incompatible change, so test its output.
+            [ -z "$out" ] || { printf '%s:\n%s\n' "$p" "$out"; fail=1; }
+          done
+          exit $fail

@@ -1,8 +1,9 @@
 name: ci
 
-# GitHub is a mirror of Forgejo, so this gates nothing (real PRs live on
-# Forgejo/Woodpecker). It runs mainly on the mirrored main + tags and is
-# kept truthful — a mirror sync carrying a broken tree shows red.
+# Runs on Forgejo Actions and on the GitHub mirror, which receives main and
+# tags from the forge. Pull requests run it on whichever side they were
+# opened. On the forge, test, lint and yamllint are the required checks on
+# main; they took over from the retired Woodpecker pipeline.
 #
 # The forge runs two runner tiers and the runs-on label picks between them.
 # ubuntu-latest is advertised only by builders that hand their docker socket
@@ -118,8 +119,8 @@ jobs:
   # for the same reason as the jobs above; GitHub runners have native Docker,
   # so no runtime plumbing is needed. This boots real controllers, so it runs
   # in minutes, not seconds. UOS is excluded: it needs host cgroup ns and an
-  # unpublished seeded image, so it stays a manual gate (the Woodpecker gate
-  # only compiles the integration tests).
+  # unpublished seeded image, so it stays a manual gate (the test job only
+  # compiles the integration tests).
   itest:
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest

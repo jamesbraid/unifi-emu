@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -57,17 +56,14 @@ func TestUdapiMaskRejectsUnknownBit(t *testing.T) {
 
 // The checked-in vocabulary must carry the bit the catalog claims: a
 // regenerated capability_bits.json that lost it would otherwise fail far
-// away, in a live adoption.
+// away, in a live adoption. A missing file fails rather than skips: the
+// file always ships with the module, so its absence means a path went stale.
 func TestCheckedInCapsCarryTheClaimedBits(t *testing.T) {
-	path := filepath.Join("..", "..", "capability_bits.json")
-	if _, err := os.Stat(path); err != nil {
-		t.Skipf("no %s: %v", path, err)
-	}
-	caps, err := loadCaps(path)
+	caps, err := loadCaps(filepath.Join("..", "..", "catalog", "capability_bits.json"))
 	if err != nil {
 		t.Fatalf("loadCaps: %v", err)
 	}
-	ov, err := loadOverrides(filepath.Join("..", "..", "model_overrides.json"))
+	ov, err := loadOverrides(filepath.Join("..", "..", "catalog", "model_overrides.json"))
 	if err != nil {
 		t.Fatalf("loadOverrides: %v", err)
 	}

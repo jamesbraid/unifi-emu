@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jamesbraid/unifi-emu/catalog"
 	"github.com/jamesbraid/unifi-emu/inform"
 	"gopkg.in/yaml.v3"
 )
@@ -149,7 +150,7 @@ type device struct {
 const SerialMax = 12
 
 func newDevice(spec DeviceSpec, informURL string) (*device, error) {
-	profile, ok := modelRegistry[spec.Model]
+	profile, ok := catalog.Profile(spec.Model)
 	if !ok {
 		return nil, fmt.Errorf("unknown model %q", spec.Model)
 	}

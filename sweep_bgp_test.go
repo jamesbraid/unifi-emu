@@ -4,10 +4,11 @@ package emu_test
 
 // The BGP probe measures what the catalog only claims. Which models have the
 // UDAPI routing capability comes from Ubiquiti's published support matrix
-// (see the UXGENT entry in model_overrides.json), and the controller believes
-// whatever a device reports -- hasUdapiCapability is a plain bitmask read. So
-// nothing in the emulator or the controller can tell us the claim is right;
-// only asking a controller to configure BGP against an adopted device can.
+// (see the UXGENT entry in catalog/model_overrides.json), and the controller
+// believes whatever a device reports -- hasUdapiCapability is a plain bitmask
+// read. So nothing in the emulator or the controller can tell us the claim is
+// right; only asking a controller to configure BGP against an adopted device
+// can.
 //
 // It rides the adoption sweep because that is where adopted gateways already
 // exist. To measure only the gateways, restrict the sweep to them:
@@ -23,12 +24,9 @@ import (
 	"strings"
 	"testing"
 
-	emu "github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
+	"github.com/jamesbraid/unifi-emu/catalog/capbits"
 )
-
-// udapiCapRoutesBGP is UNIFI_UDAPI_CAP_ROUTES_BGP from capability_bits.json,
-// the bit the controller reads to decide whether a device can do BGP.
-const udapiCapRoutesBGP = 1 << 22
 
 // The three answers a probe can get, recorded in the sweep report.
 const (
@@ -124,9 +122,9 @@ func probeGatewayBGP(t *testing.T, ctx context.Context, client bgpProber, outcom
 // claimsBGP reports whether the catalog has this model reporting the routing
 // capability, read from the profile the emulator actually informs with.
 func claimsBGP(model string) bool {
-	profile, ok := emu.Profile(model)
+	profile, ok := catalog.Profile(model)
 	if !ok {
 		return false
 	}
-	return profile.UDAPICaps&udapiCapRoutesBGP != 0
+	return profile.UDAPICaps&capbits.UDAPICapRoutesBGP != 0
 }

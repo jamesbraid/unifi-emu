@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jamesbraid/unifi-emu/catalog"
 	"github.com/jamesbraid/unifi-emu/inform"
 )
 
 // buildDescriptor resolves a spec + model profile into the immutable identity
 // and shape the inform payload reports. All defaulting and overrides happen
 // here so the inform package stays a pure reporter.
-func buildDescriptor(spec DeviceSpec, profile ModelProfile) inform.Descriptor {
+func buildDescriptor(spec DeviceSpec, profile catalog.ModelProfile) inform.Descriptor {
 	return inform.Descriptor{
 		MAC:            spec.MAC,
 		Serial:         resolveSerial(spec),
@@ -45,7 +46,7 @@ func resolveSerial(spec DeviceSpec) string {
 
 // resolveFWCaps applies the precedence: explicit spec value beats the model's
 // captured bitmap, which beats the placeholder.
-func resolveFWCaps(spec DeviceSpec, profile ModelProfile) int {
+func resolveFWCaps(spec DeviceSpec, profile catalog.ModelProfile) int {
 	switch {
 	case spec.FWCaps != nil:
 		return *spec.FWCaps
@@ -58,7 +59,7 @@ func resolveFWCaps(spec DeviceSpec, profile ModelProfile) int {
 
 // resolvePorts returns the spec port-count override synthesized in the
 // profile's style, or the profile layout when no override is set.
-func resolvePorts(spec DeviceSpec, profile ModelProfile) []inform.Port {
+func resolvePorts(spec DeviceSpec, profile catalog.ModelProfile) []inform.Port {
 	if spec.Ports <= 0 {
 		return profile.Ports
 	}
@@ -79,7 +80,7 @@ func resolvePorts(spec DeviceSpec, profile ModelProfile) []inform.Port {
 // profile's style, or the profile layout when no override is set. It mirrors
 // resolvePorts: a caller driving a synthetic fleet can ask for an N-outlet
 // power device without the catalogue carrying that exact model.
-func resolveOutlets(spec DeviceSpec, profile ModelProfile) []inform.Outlet {
+func resolveOutlets(spec DeviceSpec, profile catalog.ModelProfile) []inform.Outlet {
 	if spec.Outlets <= 0 {
 		return profile.Outlets
 	}

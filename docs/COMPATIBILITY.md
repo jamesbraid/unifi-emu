@@ -1,9 +1,10 @@
 # Compatibility
 
-Other projects build on two parts of unifi-emu. Go modules import the `inform`
-and `discovery` packages. Test harnesses in ubitofu, go-unifi and
-terraform-provider-unifi run `unifi-emu-herder` and read its output. This page
-says what those callers can rely on and what counts as breaking them.
+Other projects build on two parts of unifi-emu. Go modules import the
+`inform`, `discovery` and `catalog` packages. Test harnesses in ubitofu,
+go-unifi and terraform-provider-unifi run `unifi-emu-herder` and read its
+output. This page says what those callers can rely on and what counts as
+breaking them.
 
 ## Versioning
 
@@ -19,7 +20,73 @@ it. After 1.0, a breaking change is a major bump.
 
 Not covered: the root `emu` package, the `unifi-emu` CLI and its `SIM_*`
 variables, everything under `internal/`, and stderr. They change when the
-controller does.
+controller does. The root package's `ModelProfile`, `Profile` and `Models`
+are deprecated aliases for the `catalog` ones and are kept working, but only
+the `catalog` names carry the promise below.
+
+## The `catalog` package
+
+The model catalogue: one `ModelProfile` per model the emulator can pretend to
+be. disunified reads it.
+
+Stable: every exported identifier, with its signature. That covers
+`ModelProfile` and its fields, including their JSON tags, `Catalog` and its
+methods, `Profile`, `Models`, `Default` and `Load`. `Load` accepts the
+`model_profiles.json` format `cmd/modelgen` writes, and ignores fields it does
+not know.
+
+The catalogue's contents are data, not API. They follow real hardware and the
+controller's hardware database, so in a patch release:
+
+- New models appear.
+- A profile is corrected: its display name, firmware version, ports, media,
+  PoE, radios, outlets, power supplies or capability bitmaps.
+
+Code that needs a fixed shape for a model should pin the unifi-emu version, or
+`Load` a copy of the catalogue it controls.
+
+Breaking:
+
+- Removing or renaming an exported identifier, or changing a signature, a
+  field's type or a JSON tag.
+- Removing a model or changing its model code. The herder refuses a model the
+  catalogue does not have, so this breaks its callers too.
+- `Load` rejecting a catalogue the previous release's `cmd/modelgen` wrote.
+
+Not breaking:
+
+- New exported identifiers and struct fields. Use keyed struct literals.
+- New models, and corrections to existing profiles.
+
+A catalogue passed to `Load` only answers lookups. The emulator's devices are
+always built from the embedded catalogue.
+
+### `catalog/capbits`
+
+One constant per named bit of each capability bitmap, generated from
+`catalog/capability_bits.json`, which is read out of the controller's
+application jar. Use them instead of copying values by hand.
+
+Stable: every constant's name and value. When a regenerated
+`capability_bits.json` stops listing a bit, its constant stays with its old
+value and a `Deprecated:` note. The generator keeps a ledger of every constant
+it has published, `catalog/capbits/history.json`, so a dropped name is never
+deleted by accident.
+
+Breaking:
+
+- Changing a published constant's value. The generator refuses to do it
+  unless the constant's entry is deleted from the ledger by hand, and the
+  change ships in a minor release. Ubiquiti has moved a bit before: fw3_caps
+  `MULTICAST_INSPECT` went from 32 to 128 after controller 10.5.67.
+- Removing a constant.
+
+Not breaking:
+
+- New constants, as the jar names new bits.
+- A deprecation, and changes to doc comments, including provenance grades.
+- `ControllerVersion`, which names the controller the vocabulary was read
+  from and changes with every regeneration.
 
 ## The `inform` and `discovery` packages
 

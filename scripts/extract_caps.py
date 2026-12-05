@@ -2949,7 +2949,7 @@ def main():
                          "images)")
     ap.add_argument("--swai", help="controller UI bundle, to re-verify the "
                                    "embedded UI bit tables before using them")
-    ap.add_argument("--out", default="capability_bits.json",
+    ap.add_argument("--out", default="catalog/capability_bits.json",
                     help="where to write the table, or - for stdout "
                          "(default: %(default)s)")
     args = ap.parse_args()

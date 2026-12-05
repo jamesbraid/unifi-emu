@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	emu "github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
 )
 
 // adoptableModels is the pool the random-fleet live test draws from. Every
@@ -159,7 +159,7 @@ func advanceMAC(base net.HardwareAddr, n int) string {
 func TestAdoptableModelsKnown(t *testing.T) {
 	gateways, others := 0, 0
 	for _, m := range adoptableModels {
-		p, ok := emu.Profile(m)
+		p, ok := catalog.Profile(m)
 		if !ok {
 			t.Errorf("adoptableModels has %q, not in the registry", m)
 			continue

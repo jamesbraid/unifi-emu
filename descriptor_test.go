@@ -3,8 +3,19 @@ package emu
 import (
 	"testing"
 
+	"github.com/jamesbraid/unifi-emu/catalog"
 	"github.com/jamesbraid/unifi-emu/inform"
 )
+
+// modelRegistry is the catalogue as a map, for tests that index or range
+// over every model. Devices read the same catalogue through catalog.Profile.
+var modelRegistry = func() map[string]catalog.ModelProfile {
+	m := make(map[string]catalog.ModelProfile)
+	for _, model := range catalog.Models() {
+		m[model], _ = catalog.Profile(model)
+	}
+	return m
+}()
 
 func TestBuildDescriptorResolvesSerial(t *testing.T) {
 	got := buildDescriptor(DeviceSpec{MAC: "dc:9f:db:00:00:01", Model: "UGW3"}, modelRegistry["UGW3"])

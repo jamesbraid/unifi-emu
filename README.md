@@ -25,6 +25,9 @@ fleet of them, deterministic and scriptable.
 
 - **A Go library** (`package emu`) — build a fleet and drive it: `New`, `Add`,
   `Start`, `State`, `WaitState`, `Stop`.
+- **A model catalogue** (`package catalog`) — every model's identity and
+  port, radio and outlet layout, importable on its own: `Profile`, `Models`,
+  and the controller's capability-bit names in `catalog/capbits`.
 - **A CLI** (`unifi-emu`) — run devices from flags, a fleet file, or a terse
   model list like `U7PRO,USM8P:2,UGW3`.
 - **A container image** — `docker run` a fleet against a controller, and

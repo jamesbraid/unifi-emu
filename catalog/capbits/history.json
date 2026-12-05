@@ -1,0 +1,1951 @@
+{
+  "_note": "every constant catalog/capbits has published; written by `go generate ./catalog/capbits`, never by hand. A bit capability_bits.json drops stays as a deprecated constant with its old value. A value change for a published name stops the generator: deleting that entry here accepts the change, which breaks callers and needs a minor release.",
+  "constants": [
+    {
+      "name": "BLECapBLEBridgeV2",
+      "bitmap": "UNIFI_BLE_CAP",
+      "bit": "UNIFI_BLE_CAP_BLE_BRIDGE_V2",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "EtherLightCapCombo",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHT_CAP_COMBO",
+      "value": 256,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapDeviceTypeMode",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHTING_CAP_DEVICE_TYPE_MODE",
+      "value": 32,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapLinkSpeed10M",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHT_CAP_LINK_SPEED_10M",
+      "value": 64,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapModeCmd",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHTING_CAP_MODE_CMD",
+      "value": 8,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapModeCmdCfgSync",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHT_CAP_MODE_CMD_CFG_SYNC",
+      "value": 128,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapNetworkMode",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHTING_CAP_NETWORK_MODE",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapPoEMode",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHTING_CAP_POE_MODE",
+      "value": 16,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapPortLocate",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHTING_CAP_PORT_LOCATE",
+      "value": 4,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "EtherLightCapSpeedMode",
+      "bitmap": "switch_caps.etherlight_caps",
+      "bit": "UNIFI_ETHERLIGHTING_CAP_SPEED_MODE",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "FW2CapDNSCNAMETargetCaching",
+      "bitmap": "fw2_caps",
+      "bit": "DNS_CNAME_TARGET_CACHING",
+      "value": 33554432,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapDeviceCmdRetry",
+      "bitmap": "fw2_caps",
+      "bit": "DEVICE_CMD_RETRY",
+      "value": 128,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapDhcpdConflictChecking",
+      "bitmap": "fw2_caps",
+      "bit": "DHCPD_CONFLICT_CHECKING",
+      "value": 2048,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapHardwareOffloadWithEnabledQoS",
+      "bitmap": "fw2_caps",
+      "bit": "HARDWARE_OFFLOAD_WITH_ENABLED_QOS",
+      "value": -2147483648,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapIPExclusionFromLeases",
+      "bitmap": "fw2_caps",
+      "bit": "IP_EXCLUSION_FROM_LEASES",
+      "value": 4096,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapIPv4ActiveLeaseReporting",
+      "bitmap": "fw2_caps",
+      "bit": "IPV4_ACTIVE_LEASE_REPORTING",
+      "value": 2,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapIPv6ClientsReporting",
+      "bitmap": "fw2_caps",
+      "bit": "IPV6_CLIENTS_REPORTING",
+      "value": 32,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapIp6tnlTelDisabled",
+      "bitmap": "fw2_caps",
+      "bit": "IP6TNL_TEL_DISABLED",
+      "value": 536870912,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapMDNSSdBridge",
+      "bitmap": "fw2_caps",
+      "bit": "MDNS_SD_BRIDGE",
+      "value": 268435456,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapNetflow",
+      "bitmap": "fw2_caps",
+      "bit": "NETFLOW",
+      "value": 16777216,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapRadSec",
+      "bitmap": "fw2_caps",
+      "bit": "RAD_SEC",
+      "value": 524288,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapSonicBasedFirmware",
+      "bitmap": "fw2_caps",
+      "bit": "SONIC_BASED_FIRMWARE",
+      "value": 8192,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapSupportFileUpload",
+      "bitmap": "fw2_caps",
+      "bit": "SUPPORT_FILE_UPLOAD",
+      "value": 65536,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapWANConnectedReverseProxy",
+      "bitmap": "fw2_caps",
+      "bit": "WAN_CONNECTED_REVERSE_PROXY",
+      "value": 256,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW2CapWireGuardTools",
+      "bitmap": "fw2_caps",
+      "bit": "WIREGUARD_TOOLS",
+      "value": 1,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW3CapDNSAssistance",
+      "bitmap": "fw3_caps",
+      "bit": "DNS_ASSISTANCE",
+      "value": 8,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW3CapMulticastInspect",
+      "bitmap": "fw3_caps",
+      "bit": "MULTICAST_INSPECT",
+      "value": 128,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FW3CapTestAndCommit",
+      "bitmap": "fw3_caps",
+      "bit": "TEST_AND_COMMIT",
+      "value": 2,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapDPI",
+      "bitmap": "fw_caps",
+      "bit": "DPI",
+      "value": 64,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapDnsmasq",
+      "bitmap": "fw_caps",
+      "bit": "DNSMASQ",
+      "value": 8,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapEliteDevice",
+      "bitmap": "fw_caps",
+      "bit": "ELITE_DEVICE",
+      "value": 131072,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapFirmwareVerificationSHA256Sum",
+      "bitmap": "fw_caps",
+      "bit": "FIRMWARE_VERIFICATION_SHA256_SUM",
+      "value": 67108864,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapFwupdate",
+      "bitmap": "fw_caps",
+      "bit": "FWUPDATE",
+      "value": 32,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapHTTPSUpgrade",
+      "bitmap": "fw_caps",
+      "bit": "HTTPS_UPGRADE",
+      "value": 2048,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapHotspot2",
+      "bitmap": "fw_caps",
+      "bit": "HOTSPOT_2",
+      "value": 8388608,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapIPSet",
+      "bitmap": "fw_caps",
+      "bit": "IP_SET",
+      "value": 262144,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapLAG",
+      "bitmap": "fw_caps",
+      "bit": "LAG",
+      "value": 128,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapLLDP",
+      "bitmap": "fw_caps",
+      "bit": "LLDP",
+      "value": 1073741824,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapMACBasedVLANs",
+      "bitmap": "fw_caps",
+      "bit": "MAC_BASED_VLANS",
+      "value": -2147483648,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapMultiBlockWLANSchedule",
+      "bitmap": "fw_caps",
+      "bit": "MULTI_BLOCK_WLAN_SCHEDULE",
+      "value": 4096,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapMultiDevDnsmasq",
+      "bitmap": "fw_caps",
+      "bit": "MULTI_DEV_DNSMASQ",
+      "value": 2097152,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapOwrtswitch",
+      "bitmap": "fw_caps",
+      "bit": "OWRTSWITCH",
+      "value": 256,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapQcaswitch",
+      "bitmap": "fw_caps",
+      "bit": "QCASWITCH",
+      "value": 16,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapRadiusFilter",
+      "bitmap": "fw_caps",
+      "bit": "RADIUS_FILTER",
+      "value": 536870912,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapRedirectorInitialEc",
+      "bitmap": "fw_caps",
+      "bit": "REDIRECTOR_INITIAL_EC",
+      "value": 524288,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapSHA512Password",
+      "bitmap": "fw_caps",
+      "bit": "SHA512_PASSWORD",
+      "value": 1024,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapSNMP",
+      "bitmap": "fw_caps",
+      "bit": "SNMP",
+      "value": 8192,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapSNMPv3",
+      "bitmap": "fw_caps",
+      "bit": "SNMPV3",
+      "value": 16384,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapSSH",
+      "bitmap": "fw_caps",
+      "bit": "SSH",
+      "value": 1,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapSTAStat",
+      "bitmap": "fw_caps",
+      "bit": "STA_STAT",
+      "value": 2,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapSyslogEncryption",
+      "bitmap": "fw_caps",
+      "bit": "SYSLOG_ENCRYPTION",
+      "value": 16777216,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FWCapUterm",
+      "bitmap": "fw_caps",
+      "bit": "UTERM",
+      "value": 4,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "FWCapWLANScheduleInvert",
+      "bitmap": "fw_caps",
+      "bit": "WLAN_SCHEDULE_INVERT",
+      "value": 4194304,
+      "provenance": "method-name"
+    },
+    {
+      "name": "FanModeCapDefault",
+      "bitmap": "sys_fan_mode.caps",
+      "bit": "DEFAULT",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "FanModeCapQuiet",
+      "bitmap": "sys_fan_mode.caps",
+      "bit": "QUIET",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "HWCap5GONLY",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_5GONLY",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCap802_3AF",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_802_3AF",
+      "value": 2048,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCap802_3AT",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_802_3AT",
+      "value": 4096,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCap802_3BTType3",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_802_3BT_TYPE3",
+      "value": 8192,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapAccelerometer",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_ACCELEROMETER",
+      "value": 512,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapAlignment",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_ALIGNMENT",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapLCM",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_LCM",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapLedbar",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_LEDBAR",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapOutlet",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_OUTLET",
+      "value": 128,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapPWMLED",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_PWM_LED",
+      "value": 16384,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapRPS",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_RPS",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapScreen",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_SCREEN",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "HWCapSpeaker",
+      "bitmap": "UNIFI_HW_CAP",
+      "bit": "UNIFI_HW_CAP_SPEAKER",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "IGMPSnoopCapFldRsvMcast",
+      "bitmap": "switch_caps.igmp_snoop_caps",
+      "bit": "UNIFI_IGMP_CAP_FLD_RSV_MCAST",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "IGMPSnoopCapFstLvPerPrt",
+      "bitmap": "switch_caps.igmp_snoop_caps",
+      "bit": "UNIFI_IGMP_CAP_FST_LV_PER_PRT",
+      "value": 8,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "IGMPSnoopCapQueryInterval",
+      "bitmap": "switch_caps.igmp_snoop_caps",
+      "bit": "UNIFI_IGMP_CAP_QUERY_INTERVAL",
+      "value": 4,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "IGMPSnoopCapUnkMrouter",
+      "bitmap": "switch_caps.igmp_snoop_caps",
+      "bit": "UNIFI_IGMP_CAP_UNK_MROUTER",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "OutletCapAC",
+      "bitmap": "outlet_table[].outlet_caps",
+      "bit": "OUTLET_CAP_AC",
+      "value": 65536,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "OutletCapAutoRelay",
+      "bitmap": "outlet_table[].outlet_caps",
+      "bit": "AUTO_RELAY",
+      "value": 4,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "OutletCapButtonState",
+      "bitmap": "outlet_table[].outlet_caps",
+      "bit": "BUTTON_STATE",
+      "value": 8,
+      "provenance": "inferred"
+    },
+    {
+      "name": "OutletCapHasRelay",
+      "bitmap": "outlet_table[].outlet_caps",
+      "bit": "HAS_RELAY",
+      "value": 1,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "OutletCapPowerMeter",
+      "bitmap": "outlet_table[].outlet_caps",
+      "bit": "POWER_METER",
+      "value": 2,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "OutletCapUSB",
+      "bitmap": "outlet_table[].outlet_caps",
+      "bit": "OUTLET_CAP_USB",
+      "value": 131072,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "PSUCapChargeCtrl",
+      "bitmap": "psu_table[].psu_caps",
+      "bit": "CHARGE_CTRL",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUCapHotSwappable",
+      "bitmap": "psu_table[].psu_caps",
+      "bit": "HOT_SWAPPABLE",
+      "value": 4,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUCapPowerMeter",
+      "bitmap": "psu_table[].psu_caps",
+      "bit": "POWER_METER",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypeAC",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "AC",
+      "value": 131072,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypeAdapter",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "ADAPTER",
+      "value": 262144,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypeAuto",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "AUTO",
+      "value": 268435456,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypeBattery",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "BATTERY",
+      "value": 2097152,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypeDC",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "DC",
+      "value": 524288,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypePoE8023AF",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "POE_8023AF",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypePoE8023AT",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "POE_8023AT",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypePoE8023BTType3",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "POE_8023BT_TYPE3",
+      "value": 4,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypePoE8023BTType4",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "POE_8023BT_TYPE4",
+      "value": 8,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypePoEInjector",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "POE_INJECTOR",
+      "value": 65536,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypePoEPassive24",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "POE_PASSIVE24",
+      "value": 16,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PSUTypeRPS",
+      "bitmap": "psu_table[].psu_type",
+      "bit": "RPS",
+      "value": 1048576,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PTPCapPTPOnLAG",
+      "bitmap": "switch_caps.ptp_caps",
+      "bit": "PTP_ON_LAG",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "PoECap8023AF",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_8023AF",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PoECap8023AT",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_8023AT",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PoECap8023BTType3",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_8023BT_TYPE3",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PoECap8023BTType4",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_8023BT_TYPE4",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PoECapFixedPassthrough",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_FIXED_PASSTHROUGH",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PoECapPassthrough",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_PASSTHROUGH",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PoECapPasv24",
+      "bitmap": "UNIFI_POE_CAP",
+      "bit": "UNIFI_POE_CAP_PASV24",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "PortCapEEE",
+      "bitmap": "port_table[].port_caps",
+      "bit": "EEE",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "ProAVCapSnapshotUpload",
+      "bitmap": "PROAV_CAP",
+      "bit": "PROAV_CAP_SNAPSHOT_UPLOAD",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "STPCapAutoEdge",
+      "bitmap": "switch_caps.stp_caps",
+      "bit": "AUTO_EDGE",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "STPCapBPDUGuard",
+      "bitmap": "switch_caps.stp_caps",
+      "bit": "BPDU_GUARD",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "STPCapPortCost",
+      "bitmap": "switch_caps.stp_caps",
+      "bit": "PORT_COST",
+      "value": 8,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SlimCfgCapVLANTagging",
+      "bitmap": "slimcfg_caps",
+      "bit": "VLAN_TAGGING",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SmartPowerCapACInputVoltageTHDTolerance",
+      "bitmap": "smart_power_caps",
+      "bit": "AC_INPUT_VOLTAGE_THD_TOLERANCE",
+      "value": 64,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SmartPowerCapAutoPowerCycleOnACRecovery",
+      "bitmap": "smart_power_caps",
+      "bit": "AUTO_POWER_CYCLE_ON_AC_RECOVERY",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SmartPowerCapBuzzer",
+      "bitmap": "smart_power_caps",
+      "bit": "BUZZER",
+      "value": 4,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SmartPowerCapEmergencyPowerOff",
+      "bitmap": "smart_power_caps",
+      "bit": "EMERGENCY_POWER_OFF",
+      "value": 16,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SmartPowerCapNUTInformationAccess",
+      "bitmap": "smart_power_caps",
+      "bit": "NUT_INFORMATION_ACCESS",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SmartPowerCapSafeShutdownAndPowerCycleTime",
+      "bitmap": "smart_power_caps",
+      "bit": "SAFE_SHUTDOWN_AND_POWER_CYCLE_TIME",
+      "value": 8,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapAutoNeg",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "AUTO_NEG",
+      "value": 1048576,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapForwardErrorCorrection",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "FORWARD_ERROR_CORRECTION",
+      "value": 2097152,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull10",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_10",
+      "value": 2,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull100",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_100",
+      "value": 8,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull1000",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_1000",
+      "value": 32,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull100G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_100G",
+      "value": 65536,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull10G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_10G",
+      "value": 256,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull20G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_20G",
+      "value": 4096,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull25G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_25G",
+      "value": 8192,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull2P5G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_2P5G",
+      "value": 64,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull40G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_40G",
+      "value": 16384,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull50G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_50G",
+      "value": 32768,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFull5G",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_5G",
+      "value": 128,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFullLd10",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_LD10",
+      "value": 1024,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapFullLd100",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_FULL_LD100",
+      "value": 512,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapHalf10",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_HALF_10",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapHalf100",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_HALF_100",
+      "value": 4,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SpeedCapHalf1000",
+      "bitmap": "port_table[].speed_caps",
+      "bit": "SPEEDDUPLEX_HALF_1000",
+      "value": 16,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "StormControlCapInPercentage",
+      "bitmap": "switch_caps.storm_control_caps",
+      "bit": "IN_PERCENTAGE",
+      "value": 1,
+      "provenance": "enum-constant"
+    },
+    {
+      "name": "SwitchCap2LinkDebounce",
+      "bitmap": "UNIFI_SWITCH_CAP2",
+      "bit": "UNIFI_SWITCH_CAP2_LINK_DEBOUNCE",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCap2PortRouting",
+      "bitmap": "UNIFI_SWITCH_CAP2",
+      "bit": "UNIFI_SWITCH_CAP2_PORT_ROUTING",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCap2RoutesOSPFv2",
+      "bitmap": "UNIFI_SWITCH_CAP2",
+      "bit": "UNIFI_SWITCH_CAP2_ROUTES_OSPFV2",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapBGP",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_BGP",
+      "value": 33554432,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapBridgeVLANFilter",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_BRIDGE_VLAN_FILTER",
+      "value": 262144,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapDHCPSnooping",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_DHCP_SNOOPING",
+      "value": 128,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapDot1X",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_DOT1X",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapEgressRateLimit",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_EGRESS_RATE_LIMIT",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapEtherLighting",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_ETHERLIGHTING",
+      "value": 4194304,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapForwardErrorCorrection",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_FORWARD_ERROR_CORRECTION",
+      "value": 65536,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapIGMPSnooping",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_IGMP_SNOOPING",
+      "value": 256,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapIGMPSnoopingAdvanced",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_IGMP_SNOOPING_ADVANCED",
+      "value": 67108864,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapJumbo",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_JUMBO",
+      "value": 524288,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapKeepaliveLoopProtection",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_KEEPALIVE_LOOP_PROTECTION",
+      "value": 1048576,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapL3Routing",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_L3_ROUTING",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapLACP",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_LACP",
+      "value": 8192,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapLLDPMED",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_LLDP_MED",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapMCLAG",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_MC_LAG",
+      "value": 16777216,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapOOBPort",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_OOB_PORT",
+      "value": 536870912,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapPTP",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_PTP",
+      "value": 1073741824,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapPortIsolation",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_PORT_ISOLATION",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapPortSecurity",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_PORT_SECURITY",
+      "value": 512,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapProAVQoS",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_PROAV_QOS",
+      "value": 8388608,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapSMAPort",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_SMA_PORT",
+      "value": -2147483648,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapSTP",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_STP",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapStack",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_STACK",
+      "value": 134217728,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapStormControl",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_STORM_CONTROL",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapVRRP",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_VRRP",
+      "value": 268435456,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchCapWeventSnooping",
+      "bitmap": "UNIFI_SWITCH_CAP",
+      "bit": "UNIFI_SWITCH_CAP_WEVENT_SNOOPING",
+      "value": 2097152,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchVLANCapAccess",
+      "bitmap": "UNIFI_SWITCH_VLAN_CAP",
+      "bit": "UNIFI_SWITCH_VLAN_CAP_ACCESS",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchVLANCapQoS",
+      "bitmap": "UNIFI_SWITCH_VLAN_CAP",
+      "bit": "UNIFI_SWITCH_VLAN_CAP_QOS",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchVLANCapSingleVLANTagging",
+      "bitmap": "UNIFI_SWITCH_VLAN_CAP",
+      "bit": "UNIFI_SWITCH_VLAN_CAP_SINGLE_VLAN_TAGGING",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SwitchVLANCapTagging",
+      "bitmap": "UNIFI_SWITCH_VLAN_CAP",
+      "bit": "UNIFI_SWITCH_VLAN_CAP_TAGGING",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SysErrorCapBetaFW",
+      "bitmap": "UNIFI_ERROR",
+      "bit": "UNIFI_ERROR_BETA_FW",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SysErrorCapFanIssue",
+      "bitmap": "UNIFI_ERROR",
+      "bit": "UNIFI_ERROR_FAN_ISSUE",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SysErrorCapOverheating",
+      "bitmap": "UNIFI_ERROR",
+      "bit": "UNIFI_ERROR_OVERHEATING",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "SysErrorCapPSUIssue",
+      "bitmap": "UNIFI_ERROR",
+      "bit": "UNIFI_ERROR_PSU_ISSUE",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapBridgeFirewall",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_BRIDGE_FIREWALL",
+      "value": 32768,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapFWQoS",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_FW_QOS",
+      "value": 256,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapHardwareOffload",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_HARDWARE_OFFLOAD",
+      "value": 536870912,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapOpenVPNIPv6",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_OPENVPN_IPV6",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapOpenVPNRawClient",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_OPENVPN_RAW_CLIENT",
+      "value": 128,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapOpenVPNRemoteDisconnect",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_OPENVPN_REMOTE_DISCONNECT",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapRoutesBGP",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_ROUTES_BGP",
+      "value": 4194304,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapRoutesOSPFv2",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_ROUTES_OSPFV2",
+      "value": 262144,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapTeleport",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_TELEPORT",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapUDAPIBlocks",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_UDAPI_BLOCKS",
+      "value": 8388608,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapVRRP",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_VRRP",
+      "value": 1048576,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapVRRPLANIsolation",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_VRRP_LAN_ISOLATION",
+      "value": 33554432,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapWanfailoverGroupRandomweighted",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_WANFAILOVER_GROUP_RANDOMWEIGHTED",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapWanfailoverGroupSingle",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_WANFAILOVER_GROUP_SINGLE",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapWanfailoverMonitorICMP",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_WANFAILOVER_MONITOR_ICMP",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapWireGuardClient",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_WIREGUARD_CLIENT",
+      "value": 512,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "UDAPICapWireGuardS2site",
+      "bitmap": "UNIFI_UDAPI_CAP",
+      "bit": "UNIFI_UDAPI_CAP_WIREGUARD_S2SITE",
+      "value": 2048,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapAllSwitchPortsRemapToWAN",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_ALL_SWITCH_PORTS_REMAP_TO_WAN",
+      "value": 131072,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapDHCPv6Stateless",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_DHCPV6_STATELESS",
+      "value": 256,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapDNSShieldSdns",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_DNS_SHIELD_SDNS",
+      "value": 1048576,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapDPIRefreshIntervalEnhancements",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_DPI_REFRESH_INTERVAL_ENHANCEMENTS",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapDoHProxy",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_DOH_PROXY",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapDsLite",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_DS_LITE",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapForwardErrorCorrection",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_FORWARD_ERROR_CORRECTION",
+      "value": 524288,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapIDSIPSCommand",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_IDSIPS_COMMAND",
+      "value": 536870912,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapIGMPProxy",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_IGMP_PROXY",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapIPSEtPro",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_IPS_ET_PRO",
+      "value": 4194304,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapIPSEventPlugin",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_IPS_EVENT_PLUGIN",
+      "value": 2097152,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapLinkLocalAddressInNetworkTable",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_LINK_LOCAL_ADDRESS_IN_NETWORK_TABLE",
+      "value": 128,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapNATPool",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_NAT_POOL",
+      "value": 2048,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapNdProxy",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_ND_PROXY",
+      "value": 512,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapPingTest",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_PING_TEST",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapSSLInspection",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_SSL_INSPECTION",
+      "value": 32768,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapShadowModeInformAdopt",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_SHADOW_MODE_INFORM_ADOPT",
+      "value": 1073741824,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapSpeedTest",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_SPEED_TEST",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapSpeedTestStatusEvent",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_SPEED_TEST_STATUS_EVENT",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USG2CapWANOptionalwan",
+      "bitmap": "UNIFI_USG2_CAP",
+      "bit": "UNIFI_USG2_CAP_WAN_OPTIONALWAN",
+      "value": 1024,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapAdBlocksTriggers",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_AD_BLOCKS_TRIGGERS",
+      "value": 1073741824,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapDDNSExtended",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_DDNS_EXTENDED",
+      "value": 256,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapDHCPStaticHostRecordDisable",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_DHCP_STATIC_HOST_RECORD_DISABLE",
+      "value": 32768,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapDPI",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_DPI",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapDPIWithoutOffload",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_DPI_WITHOUT_OFFLOAD",
+      "value": 1024,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapDefaultRouteDistance",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_DEFAULT_ROUTE_DISTANCE",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapDnsmasqEnabled",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_DNSMASQ_ENABLED",
+      "value": 262144,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapFirewallContiguousOption",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_FIREWALL_CONTIGUOUS_OPTION",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapFlushOnActive",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_FLUSH_ON_ACTIVE",
+      "value": 131072,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapGeoIPFiltering",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_GEO_IP_FILTERING",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapHostLatencyMonitoring",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_HOST_LATENCY_MONITORING",
+      "value": 134217728,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapIPS",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_IPS",
+      "value": 128,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapIPSAutomaticHomenet",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_IPS_AUTOMATIC_HOMENET",
+      "value": 65536,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapIPSOptin",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_IPS_OPTIN",
+      "value": 524288,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapIPSSignature",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_IPS_SIGNATURE",
+      "value": 8192,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapJumboFrame",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_JUMBO_FRAME",
+      "value": 67108864,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapLogTriggers",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_LOG_TRIGGERS",
+      "value": 536870912,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapNetconsole",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_NETCONSOLE",
+      "value": 1048576,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapNetworkGroupToPortAssignment",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_NETWORK_GROUP_TO_PORT_ASSIGNMENT",
+      "value": 268435456,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapPortReassignment",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_PORT_REASSIGNMENT",
+      "value": 2048,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapPorta",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_PORTA",
+      "value": 2,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapRadius",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_RADIUS",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapRadiusEncodedPassword",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_RADIUS_ENCODED_PASSWORD",
+      "value": 16384,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapSNMPv3",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_SNMPV3",
+      "value": 4096,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapSSHDisable",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_SSH_DISABLE",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapTrafficMap",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_TRAFFIC_MAP",
+      "value": -2147483648,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapTrafficPBR",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_TRAFFIC_PBR",
+      "value": 8388608,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapTrafficRateLimit",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_TRAFFIC_RATE_LIMIT",
+      "value": 33554432,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapTrafficRegion",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_TRAFFIC_REGION",
+      "value": 16777216,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapTrafficSchedule",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_TRAFFIC_SCHEDULE",
+      "value": 4194304,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapWANEventReport",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_WAN_EVENT_REPORT",
+      "value": 512,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "USGCapWANReassignment",
+      "bitmap": "UNIFI_USG_CAP",
+      "bit": "UNIFI_USG_CAP_WAN_REASSIGNMENT",
+      "value": 2097152,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCap2ACSDFS",
+      "bitmap": "wifi_caps2",
+      "bit": "ACS_DFS",
+      "value": 16,
+      "provenance": "method-name"
+    },
+    {
+      "name": "WiFiCap2AdvertisingDeviceNameInBeacon",
+      "bitmap": "wifi_caps2",
+      "bit": "ADVERTISING_DEVICE_NAME_IN_BEACON",
+      "value": 64,
+      "provenance": "method-name"
+    },
+    {
+      "name": "WiFiCap2DFSBackgroundScan",
+      "bitmap": "wifi_caps2",
+      "bit": "DFS_BACKGROUND_SCAN",
+      "value": 8,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2GreenAP",
+      "bitmap": "wifi_caps2",
+      "bit": "GREEN_AP",
+      "value": 4,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2MLO",
+      "bitmap": "wifi_caps2",
+      "bit": "MLO",
+      "value": 1,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2MeshMLOChild",
+      "bitmap": "wifi_caps2",
+      "bit": "MESH_MLO_CHILD",
+      "value": 32768,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2MeshMLOParent",
+      "bitmap": "wifi_caps2",
+      "bit": "MESH_MLO_PARENT",
+      "value": 16384,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2MonitorRFScan",
+      "bitmap": "wifi_caps2",
+      "bit": "MONITOR_RF_SCAN",
+      "value": 2,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2MulticastSuppressor",
+      "bitmap": "wifi_caps2",
+      "bit": "MULTICAST_SUPPRESSOR",
+      "value": 4194304,
+      "provenance": "method-name"
+    },
+    {
+      "name": "WiFiCap2NeighbourInScan",
+      "bitmap": "wifi_caps2",
+      "bit": "NEIGHBOUR_IN_SCAN",
+      "value": 512,
+      "provenance": "method-name"
+    },
+    {
+      "name": "WiFiCap2QuickScan",
+      "bitmap": "wifi_caps2",
+      "bit": "QUICK_SCAN",
+      "value": 128,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2RoamTopologyStats",
+      "bitmap": "wifi_caps2",
+      "bit": "ROAM_TOPOLOGY_STATS",
+      "value": 8192,
+      "provenance": "method-name"
+    },
+    {
+      "name": "WiFiCap2RoamingAssistant",
+      "bitmap": "wifi_caps2",
+      "bit": "ROAMING_ASSISTANT",
+      "value": 32,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap2WirelessUplinkOnly",
+      "bitmap": "wifi_caps2",
+      "bit": "WIRELESS_UPLINK_ONLY",
+      "value": 262144,
+      "provenance": "ui-bundle"
+    },
+    {
+      "name": "WiFiCap6GHzACSPSCOnly",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_6GHZ_ACS_PSC_ONLY",
+      "value": 1073741824,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapAirtimeConfig",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_AIRTIME_CONFIG",
+      "value": 32,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapBandsteer",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_BANDSTEER",
+      "value": 4,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapBandsteerPerVAP",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_BANDSTEER_PER_VAP",
+      "value": 8,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapBgaFilter",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_BGA_FILTER",
+      "value": 64,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapElementAdopt",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_ELEMENT_ADOPT",
+      "value": 32768,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapFils",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_FILS",
+      "value": 262144,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapHideChWidth",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_HIDE_CH_WIDTH",
+      "value": 65536,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapLockAP",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_LOCK_AP",
+      "value": 16777216,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapLowPerformanceMode",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_LOW_PERFORMANCE_MODE",
+      "value": 67108864,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapMesh",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_MESH",
+      "value": 128,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapMeshv3",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_MESHV3",
+      "value": 2048,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapMinrateCtrl",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_MINRATE_CTRL",
+      "value": 512,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapMultiUplinkIface",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_MULTI_UPLINK_IFACE",
+      "value": 16384,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapMultipleACLList",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_MULTIPLE_ACL_LIST",
+      "value": 1024,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapOpenHostapd",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_OPEN_HOSTAPD",
+      "value": 8192,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapQCAVAPNomenclatureV2",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_QCA_VAP_NOMENCLATURE_V2",
+      "value": 536870912,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapQoSMarkBits",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_QOS_MARK_BITS",
+      "value": 524288,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapRFScan",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_RF_SCAN",
+      "value": 16,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapRadiusMACAuth",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_RADIUS_MAC_AUTH",
+      "value": 4096,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapSTAOnly",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_STA_ONLY",
+      "value": 33554432,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapVwire",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_VWIRE",
+      "value": 1,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapWAN",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_WAN",
+      "value": 268435456,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapWPA3",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_WPA3",
+      "value": 131072,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapWPAPSKFile",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_WPA_PSK_FILE",
+      "value": 1048576,
+      "provenance": "named-constant"
+    },
+    {
+      "name": "WiFiCapZeroHandoff",
+      "bitmap": "UNIFI_WIFI_CAP",
+      "bit": "UNIFI_WIFI_CAP_ZERO_HANDOFF",
+      "value": 2,
+      "provenance": "named-constant"
+    }
+  ]
+}

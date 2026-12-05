@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
 	"gopkg.in/yaml.v3"
 )
 
@@ -273,7 +274,7 @@ func expandFleet(specs []emu.DeviceSpec, macBase, ipBase string) ([]emu.DeviceSp
 	out := make([]emu.DeviceSpec, len(specs))
 	gateways := 0
 	for i, s := range specs {
-		profile, ok := emu.Profile(s.Model)
+		profile, ok := catalog.Profile(s.Model)
 		if !ok {
 			return nil, fmt.Errorf("unknown model %q", s.Model)
 		}

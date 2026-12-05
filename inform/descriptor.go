@@ -1,5 +1,7 @@
 package inform
 
+import "github.com/jamesbraid/unifi-emu/catalog/capbits"
+
 // Port is one switch/gateway/ethernet port in a model's layout. The JSON tags
 // are the on-the-wire inform names (port_table entries build from them).
 type Port struct {
@@ -95,49 +97,53 @@ type Descriptor struct {
 	USGCaps int
 }
 
+// The capability-bit constants below are this package's names for bits the
+// catalog/capbits package generates from the controller's own vocabulary.
+// They take their values from there, so they cannot drift from it.
+
 // Outlet capability bits, as reported per row in outlet_table[].outlet_caps.
 // OutletCapAC doubles as the encoding-version test: the controller reads a
 // value of at least OutletCapAC as the current encoding and otherwise falls
 // back to the legacy outlet_type field.
 const (
-	OutletCapHasRelay    = 1
-	OutletCapPowerMeter  = 2
-	OutletCapAutoRelay   = 4
-	OutletCapButtonState = 8
-	OutletCapAC          = 65536
-	OutletCapUSB         = 131072
+	OutletCapHasRelay    = capbits.OutletCapHasRelay
+	OutletCapPowerMeter  = capbits.OutletCapPowerMeter
+	OutletCapAutoRelay   = capbits.OutletCapAutoRelay
+	OutletCapButtonState = capbits.OutletCapButtonState
+	OutletCapAC          = capbits.OutletCapAC
+	OutletCapUSB         = capbits.OutletCapUSB
 )
 
 // Power-supply capability bits, as reported per row in psu_table[].psu_caps.
 const (
-	PSUCapChargeCtrl   = 1
-	PSUCapPowerMeter   = 2
-	PSUCapHotSwappable = 4
+	PSUCapChargeCtrl   = capbits.PSUCapChargeCtrl
+	PSUCapPowerMeter   = capbits.PSUCapPowerMeter
+	PSUCapHotSwappable = capbits.PSUCapHotSwappable
 )
 
 // Device-level smart-power capability bits. NUT_INFORMATION_ACCESS is the
 // bit that makes the controller treat a device as a UPS rather than a plain
 // power strip.
 const (
-	SmartPowerCapNUTInformationAccess       = 1
-	SmartPowerCapAutoPowerCycleOnACRecovery = 2
-	SmartPowerCapBuzzer                     = 4
-	SmartPowerCapSafeShutdownAndCycleTime   = 8
-	SmartPowerCapEmergencyPowerOff          = 16
-	SmartPowerCapACInputVoltageTHDTolerance = 64
+	SmartPowerCapNUTInformationAccess       = capbits.SmartPowerCapNUTInformationAccess
+	SmartPowerCapAutoPowerCycleOnACRecovery = capbits.SmartPowerCapAutoPowerCycleOnACRecovery
+	SmartPowerCapBuzzer                     = capbits.SmartPowerCapBuzzer
+	SmartPowerCapSafeShutdownAndCycleTime   = capbits.SmartPowerCapSafeShutdownAndPowerCycleTime
+	SmartPowerCapEmergencyPowerOff          = capbits.SmartPowerCapEmergencyPowerOff
+	SmartPowerCapACInputVoltageTHDTolerance = capbits.SmartPowerCapACInputVoltageTHDTolerance
 )
 
 // Hardware capability bits, reported in hw_caps. These describe what the
 // device physically has, and the controller gates features on them: the outlet
 // bit is what makes it accept an outlet table at all.
 const (
-	HWCapScreen  = 1
-	HWCapLEDBar  = 2
-	HWCap5GOnly  = 4
-	HWCapLCM     = 8
-	HWCapRPS     = 16
-	HWCapSpeaker = 32
-	HWCapOutlet  = 128
+	HWCapScreen  = capbits.HWCapScreen
+	HWCapLEDBar  = capbits.HWCapLedbar
+	HWCap5GOnly  = capbits.HWCap5GONLY
+	HWCapLCM     = capbits.HWCapLCM
+	HWCapRPS     = capbits.HWCapRPS
+	HWCapSpeaker = capbits.HWCapSpeaker
+	HWCapOutlet  = capbits.HWCapOutlet
 )
 
 // Gateway feature bits, usg_caps. The five low bits double as booleans in
@@ -145,11 +151,11 @@ const (
 // has_ssh_disable, and a non-zero radius_caps -- and the controller ORs
 // those into the bitmap before it stores it.
 const (
-	USGCapDPI                  = 1
-	USGCapPortA                = 2
-	USGCapDefaultRouteDistance = 4
-	USGCapSSHDisable           = 8
-	USGCapRadius               = 16
+	USGCapDPI                  = capbits.USGCapDPI
+	USGCapPortA                = capbits.USGCapPorta
+	USGCapDefaultRouteDistance = capbits.USGCapDefaultRouteDistance
+	USGCapSSHDisable           = capbits.USGCapSSHDisable
+	USGCapRadius               = capbits.USGCapRadius
 )
 
 // PlaceholderFWCaps is what a device reports when no real bitmap was captured

@@ -9,8 +9,9 @@ import (
 )
 
 // capsFile is the capability vocabulary scripts/extract_caps.py reads out
-// of the controller's Java device model. Only the bit names and values
-// matter here; the provenance fields are for whoever reads the file.
+// of the controller's Java device model. The harvest needs only the bit
+// names and values; the capbits generator also carries each bitmap's path,
+// accessor, notes and per-bit provenance into its doc comments.
 type capsFile struct {
 	ControllerVersion string               `json:"controller_version"`
 	Bitmaps           map[string]capBitmap `json:"bitmaps"`
@@ -19,8 +20,12 @@ type capsFile struct {
 // capBitmap is one bitmap: the device-document field it is read from and
 // the named bits it holds.
 type capBitmap struct {
-	Field string         `json:"field"`
-	Bits  map[string]int `json:"bits"`
+	Field         string            `json:"field"`
+	Path          string            `json:"path"`
+	Accessor      string            `json:"accessor"`
+	Bits          map[string]int    `json:"bits"`
+	BitProvenance map[string]string `json:"bit_provenance"`
+	Notes         []string          `json:"notes"`
 }
 
 // udapiFamily is the constant family in capability_bits.json holding the

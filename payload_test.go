@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jamesbraid/unifi-emu/catalog/capbits"
 	"github.com/jamesbraid/unifi-emu/inform"
 )
 
@@ -96,10 +97,10 @@ func udapiKeys(t *testing.T, m map[string]any) (caps float64, hasCaps, hasVersio
 	return caps, hasCaps, hasVersion
 }
 
-// UNIFI_UDAPI_CAP_ROUTES_BGP, the one bit the catalog claims. Spelled out
-// rather than read from the profile so a wrong regeneration fails here
-// instead of agreeing with itself.
-const udapiCapRoutesBGP = 1 << 22
+// UNIFI_UDAPI_CAP_ROUTES_BGP, the one bit the catalog claims. Taken from
+// the capability vocabulary rather than the profile, so a wrong catalogue
+// regeneration fails here instead of agreeing with itself.
+const udapiCapRoutesBGP = capbits.UDAPICapRoutesBGP
 
 // A real gateway reports its UDAPI capabilities on every inform, adopted
 // or not, so the controller knows what it is before anyone adopts it.
@@ -172,10 +173,11 @@ func TestGatewaysClaimOnlyTheFeaturesTheyHonour(t *testing.T) {
 	}
 }
 
-// usg_caps bits, spelled out for the same reason udapiCapRoutesBGP is.
+// usg_caps bits, from the vocabulary for the same reason udapiCapRoutesBGP
+// is.
 const (
-	usgCapDefaultRouteDistance = 4
-	usgCapSSHDisable           = 8
+	usgCapDefaultRouteDistance = capbits.USGCapDefaultRouteDistance
+	usgCapSSHDisable           = capbits.USGCapSSHDisable
 )
 
 // The legacy USG line (ugw) is not on the UniFiOS capability path and has no

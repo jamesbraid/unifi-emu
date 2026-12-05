@@ -1,6 +1,6 @@
 // Command modelgen reduces an adopted UniFi simulation fleet (or a harvested
-// controller hardware database bundle) to model_profiles.json, the model
-// catalog the emulator embeds at build time.
+// controller hardware database bundle) to catalog/model_profiles.json, the
+// model catalog the catalog package embeds at build time.
 package main
 
 import (
@@ -1130,15 +1130,20 @@ func run(args []string) error {
 	harvestBundlePath := fs.String("bundle", "", "controller UI JavaScript bundle (swai.js); when set, harvest the full model lineup instead of reducing -input")
 	bundlesJSONPath := fs.String("bundles-json", "", "bundles.json model->display map, used with -bundle")
 	firmwareJSONPath := fs.String("firmware-json", "", "saved firmware-latest.json response, used with -bundle")
-	overridesPath := fs.String("overrides", "model_overrides.json", "model overrides file, used with -bundle")
-	capsPath := fs.String("caps", "capability_bits.json", "capability bit names from scripts/extract_caps.py, used with -bundle")
-	catalogPath := fs.String("catalog", "model_profiles.json", "reduced model catalog")
+	overridesPath := fs.String("overrides", "catalog/model_overrides.json", "model overrides file, used with -bundle")
+	capsPath := fs.String("caps", "catalog/capability_bits.json", "capability bit names from scripts/extract_caps.py, used with -bundle")
+	catalogPath := fs.String("catalog", "catalog/model_profiles.json", "reduced model catalog")
 	version := fs.String("controller-version", "", "source controller version (required with -input or -bundle)")
 	fetchEth := fs.Bool("fetch-eth", false, "pull AP ethernet from Tech Specs into -overrides (needs -bundle and -fingerprint)")
 	fingerprintPath := fs.String("fingerprint", "", "Ubiquiti device fingerprint DB (static.ui.com/fingerprint/ui/public.json): a harvest source on its own, a cross-check when given with -bundle, and the SKU index for -fetch-eth")
 	allowDisagreement := fs.Bool("allow-source-disagreement", false, "harvest from -bundle even where -fingerprint describes a model differently, instead of stopping")
+	capbitsDir := fs.String("capbits", "", "regenerate the capability-bit constants package in this directory from -caps, and nothing else")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+
+	if *capbitsDir != "" {
+		return runCapbits(*capsPath, *capbitsDir)
 	}
 
 	if *fetchEth {

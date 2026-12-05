@@ -1367,8 +1367,9 @@ dropped — storing none of `fw_caps`, `hw_caps`, `switch_caps`, `usg_caps` or
 `udapi_caps` — when a device sends `udapi_caps` with an empty or missing
 `udapi_version`; see the pairing rule under *Every inform, pending or adopted*.
 
-The repository ships `capability_bits.json`, a dictionary mapping each bitmap's
-named bits to their integer values. Which model claims which bit is a separate
+The repository ships `catalog/capability_bits.json`, a dictionary mapping each
+bitmap's named bits to their integer values, and the `catalog/capbits` Go
+package generated from it. Which model claims which bit is a separate
 per-model fact the controller can't check — it trusts whatever the device
 reports — and is out of scope here.
 

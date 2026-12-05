@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	emu "github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
 )
 
 // sweepBatch is one controller boot's worth of models.
@@ -228,16 +228,16 @@ func TestPlanSweepErrors(t *testing.T) {
 // the input the sweep actually gets — so registry drift (a new gateway
 // family, a model count crossing a batch boundary) shows up here.
 func TestPlanSweepCatalog(t *testing.T) {
-	models := emu.Models()
+	models := catalog.Models()
 	if len(models) == 0 {
 		t.Fatal("registry is empty")
 	}
 	typeOf := func(m string) (string, bool) {
-		p, ok := emu.Profile(m)
+		p, ok := catalog.Profile(m)
 		return p.Type, ok
 	}
 	isGateway := func(m string) bool {
-		p, _ := emu.Profile(m)
+		p, _ := catalog.Profile(m)
 		return p.Type == "ugw" || p.Type == "uxg"
 	}
 

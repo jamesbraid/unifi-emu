@@ -29,7 +29,7 @@ import (
 	"testing"
 	"time"
 
-	emu "github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
 	"github.com/jamesbraid/unifi-emu/internal/adopt"
 	"github.com/testcontainers/testcontainers-go"
 )
@@ -168,7 +168,7 @@ func withoutAdoptionExceptions(t *testing.T, models []string) []string {
 // suspect gets re-measured without paying for the other 181.
 func sweepModels(t *testing.T) []string {
 	t.Helper()
-	all := emu.Models()
+	all := catalog.Models()
 	raw := os.Getenv(sweepModelsEnv)
 	if strings.TrimSpace(raw) == "" {
 		return all
@@ -215,7 +215,7 @@ func runCatalogSweep(t *testing.T, tier string, defaultBatch int) {
 	requireSweepEnabled(t)
 
 	typeOf := func(model string) (string, bool) {
-		profile, ok := emu.Profile(model)
+		profile, ok := catalog.Profile(model)
 		return profile.Type, ok
 	}
 	models := sweepModels(t)

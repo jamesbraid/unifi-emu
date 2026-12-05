@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	emu "github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
 )
 
 // syntheticImageRepo is the public synthetic image the release pipeline
@@ -85,7 +85,7 @@ func BuildPlan(in PlanInput) (Plan, error) {
 	// mapped or not. That is what guarantees the same request runs
 	// all-synthetic on a runner with no mapping installed.
 	for _, d := range in.Devices {
-		if _, ok := emu.Profile(d.Model); !ok {
+		if _, ok := catalog.Profile(d.Model); !ok {
 			return Plan{}, failf(CodeSyntheticModelUnknown, PhaseValidate,
 				"device %d model %q has no synthetic profile", d.Index, d.Model)
 		}

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	emu "github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/catalog"
 	"github.com/jamesbraid/unifi-emu/internal/adopt"
 )
 
@@ -86,7 +87,7 @@ func TestClassicFleetLive(t *testing.T) {
 func TestClassicRandomFleetLive(t *testing.T) {
 	seed := seedFromEnv()
 	typeOf := func(m string) (string, bool) {
-		p, ok := emu.Profile(m)
+		p, ok := catalog.Profile(m)
 		return p.Type, ok
 	}
 	models := selectFleet(adoptableModels, typeOf, seed)

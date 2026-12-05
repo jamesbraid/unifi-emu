@@ -1,6 +1,7 @@
 package inform
 
 import (
+	"bytes"
 	"encoding/json"
 	"testing"
 	"time"
@@ -267,5 +268,39 @@ func TestSetdefaultClearsLocating(t *testing.T) {
 	s.Apply(testClock, []byte(`{"_type":"cmd","cmd":"setdefault"}`))
 	if s.Locating() || decode(t, s)["locating"] != false {
 		t.Error("factory reset must stop locating")
+	}
+}
+
+// A command answer rides exactly one inform. LastPayload must hand back that
+// inform, answer included, not a fresh build that has lost it.
+func TestLastPayloadIsWhatWasEncrypted(t *testing.T) {
+	s := NewSession(ugwDesc(), testInformURL, testClock)
+	if s.LastPayload() != nil {
+		t.Fatal("LastPayload before any inform is not nil")
+	}
+	adopt(s)
+	s.Apply(testClock, []byte(`{"_type":"cmd","cmd":"wg-genkeypair","request_id":"r1"}`))
+	enc, err := s.EncodeInform(testClock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkt, err := Decode(enc, s.AuthKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := s.LastPayload()
+	if !bytes.Equal(last, pkt.Payload) {
+		t.Fatalf("LastPayload differs from the encrypted payload:\n%s\n%s", last, pkt.Payload)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(last, &m); err != nil {
+		t.Fatal(err)
+	}
+	if m["notif_reason"] != "cmd" {
+		t.Errorf("LastPayload lost the command answer: notif_reason = %v", m["notif_reason"])
+	}
+	last[0] = 'X'
+	if bytes.Equal(last, s.LastPayload()) {
+		t.Error("LastPayload returned the session's own slice")
 	}
 }

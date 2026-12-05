@@ -446,3 +446,37 @@ func TestInformStatusHeartbeatWhileStuck(t *testing.T) {
 		t.Errorf("heartbeat run count did not grow: %d then %d:\n%s", first, second, out)
 	}
 }
+
+// A controller that accepts the inform and never answers must not hold the
+// device forever: the inform times out and the device informs again.
+func TestInformTimesOutOnAHungController(t *testing.T) {
+	release := make(chan struct{})
+	var calls atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		<-release
+	}))
+	t.Cleanup(srv.Close)
+	t.Cleanup(func() { close(release) }) // runs before srv.Close, which waits for handlers
+
+	d, err := newDevice(ugwSpec(), srv.URL+"/inform")
+	if err != nil {
+		t.Fatalf("newDevice: %v", err)
+	}
+	if d.client.Timeout != informTimeout {
+		t.Errorf("inform client timeout = %v, want %v", d.client.Timeout, informTimeout)
+	}
+	d.client.Timeout = 50 * time.Millisecond
+	d.interval = 5 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go d.run(ctx)
+
+	deadline := time.Now().Add(2 * time.Second)
+	for calls.Load() < 2 {
+		if time.Now().After(deadline) {
+			t.Fatalf("informs = %d after 2s against a hung controller, want >= 2", calls.Load())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}

@@ -37,6 +37,14 @@ func (d *device) run(ctx context.Context) {
 	}
 }
 
+// informTimeout bounds one inform, from connect to the end of the reply.
+// http.DefaultClient has no timeout, so a controller that accepts the
+// connection and never answers would hold the device's goroutine forever and
+// the device would stop informing without a word. 30 seconds is three default
+// intervals: long enough for a controller that is busy, short enough that the
+// device notices.
+const informTimeout = 30 * time.Second
+
 // informStatusHeartbeat is how long a repeating inform status stays silent
 // before noteStatus logs it again. Transitions alone are enough evidence for
 // a device that gets adopted promptly, but a device the controller never
@@ -102,25 +110,26 @@ func (d *device) informOnce(ctx context.Context) {
 	enc, err := d.session.EncodeInform(now)
 	url := d.session.InformURL()
 	key := d.session.AuthKey()
-	// Captured before the packet is encrypted, which is the only place the
-	// payload is readable without the key.
+	// The capture records the payload exactly as it was encrypted. Building
+	// it again would not reproduce it: a command answer rides one inform
+	// only, and the first build has already taken it.
 	var sent []byte
-	if c := captureTo(); c != nil {
-		sent = d.session.BuildPayload(now)
+	if d.capture != nil {
+		sent = d.session.LastPayload()
 	}
 	d.mu.Unlock()
 	if err != nil {
 		log.Printf("[%s] encode inform: %v", d.spec.MAC, err)
 		return
 	}
-	captureTo().record(d.spec.MAC, d.spec.Model, "inform", sent)
+	d.capture.record(d.spec.MAC, d.spec.Model, "inform", sent)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(enc))
 	if err != nil {
 		log.Printf("[%s] build inform request: %v", d.spec.MAC, err)
 		return
 	}
 	req.Header.Set("Content-Type", "application/x-binary")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := d.client.Do(req)
 	if err != nil {
 		if ctx.Err() == nil { // cancellation mid-flight is shutdown, not an error
 			log.Printf("[%s] inform POST %s: %v", d.spec.MAC, url, err)
@@ -149,7 +158,7 @@ func (d *device) informOnce(ctx context.Context) {
 		log.Printf("[%s] decode inform response: %v", d.spec.MAC, err)
 		return
 	}
-	captureTo().record(d.spec.MAC, d.spec.Model, "response", dec.Payload)
+	d.capture.record(d.spec.MAC, d.spec.Model, "response", dec.Payload)
 	d.mu.Lock()
 	wasAdopting := d.state == StateAdopting
 	d.mu.Unlock()

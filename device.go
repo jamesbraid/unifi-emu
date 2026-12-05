@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"sync"
 	"time"
 
@@ -130,6 +131,10 @@ type device struct {
 	mu       sync.Mutex
 	state    DeviceState
 	interval time.Duration
+	// client sends the informs; set once in newDevice, before run.
+	client *http.Client
+	// capture records the exchange when SIM_CAPTURE is set, nil otherwise.
+	capture *captureSink
 
 	// Inform HTTP-status tracking for transition logging: lastStatus is
 	// the previous inform's status (0 = none yet), statusRun the count of
@@ -191,6 +196,8 @@ func newDevice(spec DeviceSpec, informURL string) (*device, error) {
 		session:  inform.NewSession(buildDescriptor(spec, profile), informURL, time.Now()),
 		state:    StatePending,
 		interval: 10 * time.Second,
+		client:   &http.Client{Timeout: informTimeout},
+		capture:  captureTo(),
 	}, nil
 }
 

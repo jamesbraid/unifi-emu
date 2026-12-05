@@ -1,6 +1,7 @@
 package inform
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -44,6 +45,9 @@ type Session struct {
 	// cannot be applied, because one MAC is not the whole list.
 	blockedSTA      []string
 	blockedSTAKnown bool
+	// lastPayload is the payload EncodeInform last encrypted, kept so a
+	// consumer can record what was sent without building it again.
+	lastPayload []byte
 }
 
 // NewSession starts a device on the default adoption key, pending, informing at
@@ -69,11 +73,21 @@ func (s *Session) Locating() bool    { return s.locating }
 // EncodeInform builds the current payload and encrypts it in the negotiated
 // mode (AES-GCM once the controller enabled it, AES-CBC before).
 func (s *Session) EncodeInform(now time.Time) ([]byte, error) {
-	pkt := &Packet{MAC: s.macHeader, Payload: s.BuildPayload(now)}
+	payload := s.BuildPayload(now)
+	s.lastPayload = payload
+	pkt := &Packet{MAC: s.macHeader, Payload: payload}
 	if s.useAESGCM {
 		return pkt.EncodeGCM(s.key)
 	}
 	return pkt.Encode(s.key)
+}
+
+// LastPayload returns the payload EncodeInform last encrypted, byte for byte,
+// or nil before the first. Use it to record what was sent: a second
+// BuildPayload is not the same payload, because building one consumes a
+// pending command answer, which goes out on one inform only.
+func (s *Session) LastPayload() []byte {
+	return bytes.Clone(s.lastPayload)
 }
 
 // BuildPayload renders the inform payload for the session's current state: a

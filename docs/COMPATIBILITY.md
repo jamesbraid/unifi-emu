@@ -100,6 +100,25 @@ produce and accept the inform packet described in
 [the protocol spec](PROTOCOL.md). `discovery.Parse` and
 `Announcement.Marshal` do the same for the L2 discovery packet.
 
+A bridge for real hardware can drive `inform.Session` instead of forking it,
+through `NewSessionWith`, `SessionOptions`, `SessionState`, `PayloadProvider`,
+`PayloadFunc`, `Session.State`, `Session.Pending`, `Session.MarkApplied` and
+`Session.LastPayload`. Beyond their signatures, these behaviours are stable:
+
+- `SessionState`'s JSON tags are an on-disk format. A state file written by
+  one release loads in the next. New fields may appear, with `omitempty`.
+- `PayloadProvider.Fill` is called once per inform, under the session lock,
+  after the Descriptor's payload and the setstate echo are in the map. The
+  session then writes the lifecycle keys `inform_url`, `cfgversion`,
+  `x_authkey`, `default`, `_default_key` and `state`, and the notification
+  keys when a command answer is due. That list only shrinks.
+- `OnChange` is called only when the state changed, never with the session
+  lock held, never concurrently with itself, and never with an older state
+  than the call before.
+- Deferred cfgversion is off unless `DeferCfgVersion` is set, and
+  `NewSession` behaves as `NewSessionWith` with zero options.
+- Every `Session` method is safe for concurrent use.
+
 Breaking:
 
 - Removing or renaming an exported identifier.

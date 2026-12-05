@@ -8,78 +8,105 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 )
 
 // Session is the device-side inform protocol state machine. It holds the
-// mutable adoption state and reports the inform payload; it does no I/O, holds
-// no lock, and runs no goroutine. A consumer (the emulator, or a C port) drives
-// it: build a payload, POST it, feed the reply to Apply, repeat. Not safe for
-// concurrent use — the caller serializes access.
+// mutable adoption state and reports the inform payload; it does no I/O and
+// runs no goroutine. A consumer (the emulator, a bridge for real hardware, or
+// a C port) drives it: build a payload, POST it, feed the reply to Apply,
+// repeat.
+//
+// A Session is safe for concurrent use. Every method takes the session lock
+// for its whole run, so a payload is built from one consistent state and a
+// reply is applied all at once. The lock is held while the payload is built,
+// including the call to SessionOptions.Payload. It is not held while
+// SessionOptions.OnChange runs, nor while EncodeInform encrypts.
 type Session struct {
+	mu sync.Mutex
+
 	desc      Descriptor
 	macHeader [6]byte
 
-	key        string
-	cfgversion string
-	adopted    bool
-	useAESGCM  bool
-	informURL  string
-	setstate   map[string]json.RawMessage
-	locating   bool
-	bootTime   time.Time
-	// outletRelay holds relay states the controller pushed as system_cfg
-	// lines, keyed by 1-based outlet index. Outlet switching is
-	// configuration, not a command: the controller writes the desired
-	// state into the device config and expects to read it back in the
-	// next inform's outlet_table.
-	outletRelay map[int]bool
+	// st is everything the controller gave the device that must survive
+	// a restart. State hands out a copy, and OnChange is told whenever it
+	// changes.
+	st       SessionState
+	locating bool
+	bootTime time.Time
 	// cmdReply is the answer to a command that wants one, held until the
 	// next inform carries it. Most commands are acknowledged by the state
 	// the controller reads back; a few are answered by a notification.
 	cmdReply map[string]any
-	// blockedSTA is the controller's client block list from the last
-	// setparam that carried blocked_sta, normalized and sorted.
-	// blockedSTAKnown says one has: before that, a block-sta command
-	// cannot be applied, because one MAC is not the whole list.
-	blockedSTA      []string
-	blockedSTAKnown bool
 	// lastPayload is the payload EncodeInform last encrypted, kept so a
 	// consumer can record what was sent without building it again.
 	lastPayload []byte
+
+	// Set once by NewSessionWith.
+	provider PayloadProvider
+	onChange func(SessionState) error
+	deferCfg bool
+
+	// gen counts state changes, under mu. saveMu serializes OnChange
+	// calls, and savedGen is the newest change OnChange has been given,
+	// so a slow call for an older state never lands after a newer one.
+	gen      uint64
+	saveMu   sync.Mutex
+	savedGen uint64
 }
 
 // NewSession starts a device on the default adoption key, pending, informing at
 // informURL. now seeds the uptime clock (uptime = later now - bootTime).
 func NewSession(desc Descriptor, informURL string, now time.Time) *Session {
-	s := &Session{
-		desc:       desc,
-		key:        DefaultKey,
-		cfgversion: "0",
-		informURL:  informURL,
-		bootTime:   now,
-	}
-	s.macHeader = macHeader(desc.MAC)
-	return s
+	return NewSessionWith(desc, informURL, now, SessionOptions{})
 }
 
-func (s *Session) AuthKey() string   { return s.key }
-func (s *Session) InformURL() string { return s.informURL }
-func (s *Session) Adopted() bool     { return s.adopted }
-func (s *Session) UseAESGCM() bool   { return s.useAESGCM }
-func (s *Session) Locating() bool    { return s.locating }
+func (s *Session) AuthKey() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Key
+}
+
+func (s *Session) InformURL() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.InformURL
+}
+
+func (s *Session) Adopted() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Adopted
+}
+
+func (s *Session) UseAESGCM() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.UseAESGCM
+}
+
+func (s *Session) Locating() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.locating
+}
 
 // EncodeInform builds the current payload and encrypts it in the negotiated
-// mode (AES-GCM once the controller enabled it, AES-CBC before).
+// mode (AES-GCM once the controller enabled it, AES-CBC before). The payload
+// is built once, and LastPayload returns it.
 func (s *Session) EncodeInform(now time.Time) ([]byte, error) {
-	payload := s.BuildPayload(now)
+	s.mu.Lock()
+	payload := s.buildPayload(now)
 	s.lastPayload = payload
+	key, gcm := s.st.Key, s.st.UseAESGCM
+	s.mu.Unlock()
 	pkt := &Packet{MAC: s.macHeader, Payload: payload}
-	if s.useAESGCM {
-		return pkt.EncodeGCM(s.key)
+	if gcm {
+		return pkt.EncodeGCM(key)
 	}
-	return pkt.Encode(s.key)
+	return pkt.Encode(key)
 }
 
 // LastPayload returns the payload EncodeInform last encrypted, byte for byte,
@@ -87,6 +114,8 @@ func (s *Session) EncodeInform(now time.Time) ([]byte, error) {
 // BuildPayload is not the same payload, because building one consumes a
 // pending command answer, which goes out on one inform only.
 func (s *Session) LastPayload() []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	return bytes.Clone(s.lastPayload)
 }
 
@@ -95,7 +124,20 @@ func (s *Session) LastPayload() []byte {
 // provisioned config received via setstate merged over the top. now supplies
 // uptime and the wall-clock timestamp so the output is deterministic for a
 // fixed clock.
+//
+// Each call is an inform's worth of building: it consumes a pending command
+// answer and calls the PayloadProvider. To record what an inform carried, use
+// LastPayload instead.
 func (s *Session) BuildPayload(now time.Time) []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buildPayload(now)
+}
+
+// buildPayload is BuildPayload under the lock. The order is the contract
+// PayloadProvider documents: the Descriptor's payload, then the setstate echo,
+// then the provider, then the lifecycle keys.
+func (s *Session) buildPayload(now time.Time) []byte {
 	uptime := int64(now.Sub(s.bootTime).Seconds())
 	m := map[string]any{
 		"mac":            s.desc.MAC,
@@ -105,14 +147,8 @@ func (s *Session) BuildPayload(now time.Time) []byte {
 		"version":        s.desc.Version,
 		"ip":             s.desc.IP,
 		"hostname":       s.desc.Hostname,
-		"inform_url":     s.informURL,
 		"uptime":         uptime,
 		"time":           now.Unix(),
-		"cfgversion":     s.cfgversion,
-		"x_authkey":      s.key,
-		"default":        !s.adopted,
-		"_default_key":   !s.adopted,
-		"state":          1,
 		"fw_caps":        s.desc.FWCaps,
 		"isolated":       false,
 		"locating":       s.locating,
@@ -145,12 +181,7 @@ func (s *Session) BuildPayload(now time.Time) []byte {
 	if s.desc.HWCaps != 0 {
 		m["hw_caps"] = s.desc.HWCaps
 	}
-	if s.adopted {
-		// Device-side state 4 means managed/adopted; it is not the same
-		// state enum as stat/device. OpenUniFi sends 4 for every adopted
-		// inform, and newer UOS requires it to finish post-upgrade
-		// provisioning. The controller's REST document settles at state 1.
-		m["state"] = 4
+	if s.st.Adopted {
 		m["bootrom_version"] = "unknown"
 		m["sys_stats"] = map[string]any{
 			"cpu": 1.5, "mem_total": 134217728, "mem_used": 67108864, "mem_buffer": 16777216,
@@ -233,8 +264,26 @@ func (s *Session) BuildPayload(now time.Time) []byte {
 		}
 	}
 	// Echo back provisioned config the controller pushed via setstate.
-	for k, v := range s.setstate {
+	for k, v := range s.st.Provisioned {
 		m[k] = v
+	}
+	if s.provider != nil {
+		s.provider.Fill(m, now, s.st.clone())
+	}
+	// The lifecycle keys go last, so neither the setstate echo nor a
+	// provider can report an adoption state the session does not hold.
+	m["inform_url"] = s.st.InformURL
+	m["cfgversion"] = s.st.CfgVersion
+	m["x_authkey"] = s.st.Key
+	m["default"] = !s.st.Adopted
+	m["_default_key"] = !s.st.Adopted
+	m["state"] = 1
+	if s.st.Adopted {
+		// Device-side state 4 means managed/adopted; it is not the same
+		// state enum as stat/device. OpenUniFi sends 4 for every adopted
+		// inform, and newer UOS requires it to finish post-upgrade
+		// provisioning. The controller's REST document settles at state 1.
+		m["state"] = 4
 	}
 	// A command's answer rides the next inform as a notification, once.
 	// A lost inform loses the answer, and the controller asks again.
@@ -316,6 +365,8 @@ const (
 	EffectLocate           // Text = "on" or "off": the locate LED state the controller asked for
 	EffectPortRecovery     // Text = the port whose error-disabled state is to be cleared
 	EffectBlockedSTA       // Text = the blocked client MACs, comma-separated, "" for none
+	EffectCfgPending       // Text = the cfgversion of a config push now waiting for MarkApplied
+	EffectStateSaveFailed  // Text = the error SessionOptions.OnChange returned
 )
 
 // Effect is one thing Apply did. Text and Interval carry the kind's payload.
@@ -330,11 +381,25 @@ type Effect struct {
 // still holds the default key; once it holds a real key, later mgmt_cfg
 // authkeys are ignored (the classic stuck-adopt-loop bug). A set-adopt command
 // is authoritative and rotates unconditionally.
+//
+// When the reply changed the SessionState and SessionOptions.OnChange is set,
+// Apply calls it before returning. An error from it is reported as an
+// EffectStateSaveFailed; the change itself stands.
 func (s *Session) Apply(now time.Time, body []byte) []Effect {
 	var r informResponse
 	if err := json.Unmarshal(body, &r); err != nil {
 		return []Effect{{Kind: EffectDecodeError, Text: err.Error()}}
 	}
+	s.mu.Lock()
+	before, track := s.snapshot()
+	effects := s.apply(now, body, r)
+	if err := s.commit(before, track); err != nil {
+		effects = append(effects, Effect{Kind: EffectStateSaveFailed, Text: err.Error()})
+	}
+	return effects
+}
+
+func (s *Session) apply(now time.Time, body []byte, r informResponse) []Effect {
 	switch r.Type {
 	case "cmd":
 		return s.applyCmd(now, r)
@@ -367,6 +432,7 @@ func (s *Session) Apply(now time.Time, body []byte) []Effect {
 func (s *Session) applyUpgrade(now time.Time, version string) []Effect {
 	if version != "" {
 		s.desc.Version = version
+		s.st.Firmware = version
 	}
 	s.bootTime = now
 	return []Effect{{Kind: EffectUpgraded, Text: version}}
@@ -376,23 +442,24 @@ func (s *Session) applyCmd(now time.Time, r informResponse) []Effect {
 	switch r.Cmd {
 	case "set-adopt", "adopt":
 		if r.Key != "" {
-			s.key = r.Key
+			s.st.Key = r.Key
 		}
 		if r.URI != "" {
-			s.informURL = r.URI
+			s.st.InformURL = r.URI
 		}
-		s.adopted = true
+		s.st.Adopted = true
 		return []Effect{{Kind: EffectAdoptingViaSetAdopt, Text: r.URI}}
 	case "setdefault":
-		s.adopted = false
-		s.key = DefaultKey
-		s.cfgversion = "0"
-		s.useAESGCM = false
-		s.setstate = nil
-		s.outletRelay = nil
+		s.st.Adopted = false
+		s.st.Key = DefaultKey
+		s.st.CfgVersion = "0"
+		s.st.UseAESGCM = false
+		s.st.Provisioned = nil
+		s.st.OutletRelay = nil
 		s.cmdReply = nil
 		s.locating = false
-		s.blockedSTA, s.blockedSTAKnown = nil, false
+		s.st.BlockedSTA, s.st.BlockedSTAKnown = nil, false
+		s.st.SystemCfg, s.st.PendingCfgVersion, s.st.PendingSystemCfg = "", "", ""
 		return []Effect{{Kind: EffectFactoryReset}}
 	case "reboot":
 		s.bootTime = now
@@ -482,29 +549,53 @@ func (s *Session) applySetparam(r informResponse) []Effect {
 	if r.SystemCfg != "" && r.Cfgversion != "" {
 		cfgvers = r.Cfgversion
 	}
-	if cfgvers != "" {
-		s.cfgversion = cfgvers
+	deferred := r.SystemCfg != "" && s.deferCfg
+	if cfgvers != "" && !deferred {
+		s.st.CfgVersion = cfgvers
 	}
 	// Rotate to the mgmt_cfg authkey only while still on the default key.
-	if authkey != "" && authkey != DefaultKey && s.key == DefaultKey {
-		s.key = authkey
-		s.adopted = true
+	if authkey != "" && authkey != DefaultKey && s.st.Key == DefaultKey {
+		s.st.Key = authkey
+		s.st.Adopted = true
 		effects = append(effects, Effect{Kind: EffectAdoptingViaMgmtCfg})
 	}
 	if useAESGCM != "" {
 		if enabled, err := strconv.ParseBool(useAESGCM); err == nil {
-			s.useAESGCM = enabled
+			s.st.UseAESGCM = enabled
 		}
 	}
-	effects = append(effects, s.applySystemCfg(r.SystemCfg)...)
+	switch {
+	case deferred:
+		effects = append(effects, s.deferSystemCfg(cfgvers, r.SystemCfg)...)
+	case r.SystemCfg != "":
+		s.st.SystemCfg = r.SystemCfg
+		effects = append(effects, s.applySystemCfg(r.SystemCfg)...)
+	}
 	if r.BlockedSTA != nil {
 		macs := parseBlockedSTA(*r.BlockedSTA)
-		if !s.blockedSTAKnown || !slices.Equal(macs, s.blockedSTA) {
-			s.blockedSTA, s.blockedSTAKnown = macs, true
+		if !s.st.BlockedSTAKnown || !slices.Equal(macs, s.st.BlockedSTA) {
+			s.st.BlockedSTA, s.st.BlockedSTAKnown = macs, true
 			effects = append(effects, Effect{Kind: EffectBlockedSTA, Text: strings.Join(macs, ",")})
 		}
 	}
 	return effects
+}
+
+// deferSystemCfg holds a config push until MarkApplied says it is live. The
+// controller re-sends a push on every inform until the device reports its
+// cfgversion, so a repeat of the pending push changes nothing, and a repeat
+// of the applied one means the controller has gone back to it: whatever was
+// pending is dropped.
+func (s *Session) deferSystemCfg(cfgversion, cfg string) []Effect {
+	switch {
+	case cfgversion == s.st.CfgVersion && cfg == s.st.SystemCfg:
+		s.st.PendingCfgVersion, s.st.PendingSystemCfg = "", ""
+		return nil
+	case cfgversion == s.st.PendingCfgVersion && cfg == s.st.PendingSystemCfg:
+		return nil
+	}
+	s.st.PendingCfgVersion, s.st.PendingSystemCfg = cfgversion, cfg
+	return []Effect{{Kind: EffectCfgPending, Text: cfgversion}}
 }
 
 // parseBlockedSTA reads a setparam's blocked_sta: newline-separated MACs,
@@ -534,19 +625,19 @@ func parseBlockedSTA(v string) []string {
 // rest.
 func (s *Session) applyBlockCmd(r informResponse) []Effect {
 	hw, err := net.ParseMAC(r.MAC)
-	if err != nil || len(hw) != 6 || !s.blockedSTAKnown {
+	if err != nil || len(hw) != 6 || !s.st.BlockedSTAKnown {
 		return nil
 	}
 	mac := hw.String()
-	macs := slices.DeleteFunc(slices.Clone(s.blockedSTA), func(m string) bool { return m == mac })
+	macs := slices.DeleteFunc(slices.Clone(s.st.BlockedSTA), func(m string) bool { return m == mac })
 	if r.Cmd == "block-sta" {
 		macs = append(macs, mac)
 		slices.Sort(macs)
 	}
-	if slices.Equal(macs, s.blockedSTA) {
+	if slices.Equal(macs, s.st.BlockedSTA) {
 		return nil
 	}
-	s.blockedSTA = macs
+	s.st.BlockedSTA = macs
 	return []Effect{{Kind: EffectBlockedSTA, Text: strings.Join(macs, ",")}}
 }
 
@@ -578,10 +669,10 @@ func (s *Session) applySystemCfg(cfg string) []Effect {
 			continue
 		}
 		on := v == "enabled"
-		if s.outletRelay == nil {
-			s.outletRelay = make(map[int]bool)
+		if s.st.OutletRelay == nil {
+			s.st.OutletRelay = make(map[int]bool)
 		}
-		s.outletRelay[idx] = on
+		s.st.OutletRelay[idx] = on
 		state := "off"
 		if on {
 			state = "on"
@@ -602,7 +693,7 @@ func (s *Session) outletTableWithOverrides() []map[string]any {
 	table := outletTable(s.desc)
 	for _, entry := range table {
 		idx, _ := entry["index"].(int)
-		if on, ok := s.outletRelay[idx]; ok {
+		if on, ok := s.st.OutletRelay[idx]; ok {
 			entry["relay_state"] = on
 		}
 	}
@@ -615,14 +706,14 @@ func (s *Session) applySetstate(body []byte, cfgversion string) []Effect {
 		return []Effect{{Kind: EffectDecodeError, Text: err.Error()}}
 	}
 	if cfgversion != "" {
-		s.cfgversion = cfgversion
+		s.st.CfgVersion = cfgversion
 	}
-	if s.setstate == nil {
-		s.setstate = map[string]json.RawMessage{}
+	if s.st.Provisioned == nil {
+		s.st.Provisioned = map[string]json.RawMessage{}
 	}
 	for _, k := range []string{"radio_table", "vap_table", "port_table", "port_overrides"} {
 		if v, ok := raw[k]; ok {
-			s.setstate[k] = v
+			s.st.Provisioned[k] = v
 		}
 	}
 	return nil

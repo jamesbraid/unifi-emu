@@ -159,8 +159,8 @@ func TestBlockedSTA(t *testing.T) {
 		if !slices.Equal(got, st.wantFx) {
 			t.Errorf("%s: EffectBlockedSTA texts = %q, want %q", st.name, got, st.wantFx)
 		}
-		if !slices.Equal(s.blockedSTA, st.wantList) || s.blockedSTAKnown != st.wantKnown {
-			t.Errorf("%s: list = %q known=%v, want %q known=%v", st.name, s.blockedSTA, s.blockedSTAKnown, st.wantList, st.wantKnown)
+		if !slices.Equal(s.st.BlockedSTA, st.wantList) || s.st.BlockedSTAKnown != st.wantKnown {
+			t.Errorf("%s: list = %q known=%v, want %q known=%v", st.name, s.st.BlockedSTA, s.st.BlockedSTAKnown, st.wantList, st.wantKnown)
 		}
 	}
 }

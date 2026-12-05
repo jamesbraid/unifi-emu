@@ -13,6 +13,7 @@ import (
 
 	"github.com/jamesbraid/unifi-emu"
 	"github.com/jamesbraid/unifi-emu/catalog"
+	"github.com/jamesbraid/unifi-emu/inform"
 	"gopkg.in/yaml.v3"
 )
 
@@ -184,16 +185,20 @@ func loadDevices(filePath, envInline string) ([]emu.DeviceSpec, error) {
 }
 
 // containerDevice is one entry of the device-container fleet contract
-// (UNIFI_EMU_DEVICES_JSON). Its four keys are the whole contract: the
-// caller allocates the identity and hands it over, so nothing here is
-// derived and nothing else is accepted. It is a separate type from
-// emu.DeviceSpec on purpose — DeviceSpec keeps growing keys, and this
-// contract must not grow with it by accident.
+// (UNIFI_EMU_DEVICES_JSON). Its keys are the whole contract: the caller
+// allocates the identity and hands it over, so nothing here is derived and
+// nothing else is accepted. It is a separate type from emu.DeviceSpec on
+// purpose — DeviceSpec keeps growing keys, and this contract must not grow
+// with it by accident.
 type containerDevice struct {
 	Model  string `json:"model"`
 	MAC    string `json:"mac"`
 	Serial string `json:"serial"`
 	Name   string `json:"name"`
+	// State is a state an earlier run saved, which the device resumes
+	// from. The herder sends it only for a device whose request carried
+	// one, so a runtime that predates it never sees the key.
+	State *inform.SessionState `json:"state,omitempty"`
 }
 
 // parseDevicesJSON parses the UNIFI_EMU_DEVICES_JSON fleet: a JSON array of
@@ -217,7 +222,7 @@ func parseDevicesJSON(s string) ([]emu.DeviceSpec, error) {
 	}
 	specs := make([]emu.DeviceSpec, len(entries))
 	for i, e := range entries {
-		specs[i] = emu.DeviceSpec{Model: e.Model, MAC: e.MAC, Serial: e.Serial, Name: e.Name}
+		specs[i] = emu.DeviceSpec{Model: e.Model, MAC: e.MAC, Serial: e.Serial, Name: e.Name, Resume: e.State}
 	}
 	return specs, nil
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/jamesbraid/unifi-emu"
+	"github.com/jamesbraid/unifi-emu/inform"
 )
 
 // The compose-sidecar contract (terraform-provider-unifi): SIM_DEVICES is
@@ -188,14 +189,29 @@ func TestParseDevicesJSON(t *testing.T) {
 	}
 }
 
+// A device entry's state becomes the spec's Resume, so the herder can hand a
+// saved adoption to the container it starts.
+func TestParseDevicesJSONState(t *testing.T) {
+	got, err := parseDevicesJSON(`[{"model": "U7PRO", "mac": "00:27:22:e0:00:11",
+		"state": {"authkey": "aa03d5cfcc0d08eaf66e1cb798b07522", "cfgversion": "5", "adopted": true}}]`)
+	if err != nil {
+		t.Fatalf("parseDevicesJSON: %v", err)
+	}
+	want := &inform.SessionState{Key: "aa03d5cfcc0d08eaf66e1cb798b07522", CfgVersion: "5", Adopted: true}
+	if len(got) != 1 || !reflect.DeepEqual(got[0].Resume, want) {
+		t.Errorf("got %+v, want Resume %+v", got, want)
+	}
+}
+
 func TestParseDevicesJSONRejects(t *testing.T) {
 	for name, tc := range map[string]struct{ in, want string }{
-		"unknown key":    {`[{"model": "U7PRO", "modle": "x"}]`, "modle"},
-		"empty array":    {`[]`, "no devices"},
-		"not an array":   {`{"model": "U7PRO"}`, "UNIFI_EMU_DEVICES_JSON"},
-		"malformed":      {`[{"model": `, "UNIFI_EMU_DEVICES_JSON"},
-		"non-string mac": {`[{"model": "U7PRO", "mac": 42}]`, "UNIFI_EMU_DEVICES_JSON"},
-		"trailing value": {`[{"model": "U7PRO"}] []`, "trailing content"},
+		"unknown key":         {`[{"model": "U7PRO", "modle": "x"}]`, "modle"},
+		"empty array":         {`[]`, "no devices"},
+		"not an array":        {`{"model": "U7PRO"}`, "UNIFI_EMU_DEVICES_JSON"},
+		"malformed":           {`[{"model": `, "UNIFI_EMU_DEVICES_JSON"},
+		"non-string mac":      {`[{"model": "U7PRO", "mac": 42}]`, "UNIFI_EMU_DEVICES_JSON"},
+		"trailing value":      {`[{"model": "U7PRO"}] []`, "trailing content"},
+		"state not an object": {`[{"model": "U7PRO", "state": "x"}]`, "UNIFI_EMU_DEVICES_JSON"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := parseDevicesJSON(tc.in)

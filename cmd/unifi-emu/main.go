@@ -12,7 +12,12 @@
 // auto-allocated one. UNIFI_EMU_INFORM_URL names the controller for that
 // contract (an explicit -inform still wins, SIM_CONTROLLER still works), and
 // UNIFI_EMU_READY_FILE (default /unifi-emu-ready) is the readiness marker
-// -healthcheck probes.
+// -healthcheck probes. A device entry there may carry "state", a saved
+// inform.SessionState, to come back adopted.
+//
+// With -state-dir (or UNIFI_EMU_STATE_DIR, or SIM_STATE_DIR) every device
+// keeps its adoption state in that directory and resumes from it at start,
+// so a restarted fleet informs with the keys the controller gave it.
 //
 // With -adopt (or SIM_ADOPT=1) it also drives the fleet to adoption: after
 // the devices start informing it logs into the controller's API and issues
@@ -81,6 +86,9 @@ func run() int {
 			"from the -adopt-url port: 443 is unifios, anything else classic)")
 	adoptTimeout := flag.Duration("adopt-timeout", adoptEnv.timeout,
 		"how long the whole adoption may take before it is called a failure (default: env SIM_ADOPT_TIMEOUT)")
+	stateDir := flag.String("state-dir", stateDirDefault(os.Getenv),
+		"keep each device's adoption state in this directory, one JSON file per MAC, and resume from it at start, "+
+			"so a restarted fleet comes back adopted (default: env UNIFI_EMU_STATE_DIR, else SIM_STATE_DIR; empty keeps no state)")
 	healthcheck := flag.Bool("healthcheck", false,
 		"probe readiness and exit: 0 once the fleet is informing, 1 otherwise. Starts nothing and needs "+
 			"no other flag or variable; this is what the image's HEALTHCHECK runs (marker file: "+
@@ -186,7 +194,11 @@ func run() int {
 		log.Printf("fleet env source set: ignoring single-device flags -%s", strings.Join(ignored, ", -"))
 	}
 
-	e := emu.New(*inform)
+	var opts []emu.Option
+	if *stateDir != "" {
+		opts = append(opts, emu.WithStateDir(*stateDir))
+	}
+	e := emu.New(*inform, opts...)
 	if err := e.Add(specs...); err != nil {
 		log.Printf("add devices: %v", err)
 		return 1
@@ -253,6 +265,19 @@ func informURLDefault(getenv func(string) string) string {
 		}
 	}
 	return "http://localhost:8080/inform"
+}
+
+// stateDirDefault is the -state-dir default. UNIFI_EMU_STATE_DIR is the one
+// the herder sets on device containers, so it can read the files back at
+// stop; SIM_STATE_DIR is for everyone else, as SIM_CONTROLLER is beside
+// UNIFI_EMU_INFORM_URL.
+func stateDirDefault(getenv func(string) string) string {
+	for _, key := range []string{"UNIFI_EMU_STATE_DIR", "SIM_STATE_DIR"} {
+		if v := getenv(key); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // defaultReadyFile is where the readiness marker lives unless

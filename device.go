@@ -83,6 +83,13 @@ type DeviceSpec struct {
 	// faithful value would change before any is adopted as a default.
 	// Nil leaves the built-in alone; 0 reports the key as zero.
 	FWCaps *int `json:"fwcaps" yaml:"fwcaps"`
+	// Resume starts the device from a state an earlier run saved, so a
+	// device the controller already adopted informs with the key it was
+	// given instead of reappearing pending. The saved inform URL is not
+	// used: the device informs the URL this fleet was built with, because
+	// a controller restored from a snapshot rarely keeps its old address.
+	// Not a fleet-file key; WithStateDir is the file-based way in.
+	Resume *inform.SessionState `json:"-" yaml:"-"`
 }
 
 // deviceSpecKeys is the set of accepted fleet-file keys. A mapping entry
@@ -147,6 +154,10 @@ type device struct {
 
 	// lastMgmt is the previous mgmt_cfg body, so repeats are not relogged.
 	lastMgmt string
+
+	// save persists the session state whenever it changes, nil when the
+	// fleet has no state directory. Set before run starts.
+	save func(inform.SessionState) error
 }
 
 // SerialMax is the longest serial a device may report. A real UniFi serial
@@ -191,23 +202,48 @@ func newDevice(spec DeviceSpec, informURL string) (*device, error) {
 	if spec.Name == "" {
 		spec.Name = "UBNT"
 	}
-	return &device{
+	d := &device{
 		spec:     spec,
-		session:  inform.NewSession(buildDescriptor(spec, profile), informURL, time.Now()),
 		state:    StatePending,
 		interval: 10 * time.Second,
 		client:   &http.Client{Timeout: informTimeout},
 		capture:  captureTo(),
-	}, nil
+	}
+	var resume *inform.SessionState
+	if spec.Resume != nil {
+		st := *spec.Resume
+		st.InformURL = "" // take informURL instead; see DeviceSpec.Resume
+		resume = &st
+	}
+	d.session = inform.NewSessionWith(buildDescriptor(spec, profile), informURL, time.Now(), inform.SessionOptions{
+		Resume: resume,
+		OnChange: func(st inform.SessionState) error {
+			if d.save == nil {
+				return nil
+			}
+			return d.save(st)
+		},
+	})
+	// A resumed adopted device is where set-adopt leaves a fresh one: it
+	// holds a key the controller has not yet answered on. The first reply
+	// to an inform on that key makes it CONNECTED, the same as after a
+	// live adoption, so CONNECTED still means the controller agreed.
+	if d.session.Adopted() {
+		d.state = StateAdopting
+	}
+	return d, nil
 }
 
 // applyResponse feeds one controller reply to the session and reflects the
 // result in the device's observable state and logs. Logging happens after the
-// lock is released, so log I/O never stalls a State reader.
+// lock is released, so log I/O never stalls a State reader. Apply runs
+// before the lock is taken for the same reason: it saves the state file
+// when a state directory is set. The session has its own lock.
 func (d *device) applyResponse(body []byte) {
+	effects := d.session.Apply(time.Now(), body)
 	d.mu.Lock()
 	var logs []string
-	for _, e := range d.session.Apply(time.Now(), body) {
+	for _, e := range effects {
 		switch e.Kind {
 		case inform.EffectAdoptingViaSetAdopt:
 			d.state = StateAdopting
@@ -263,6 +299,8 @@ func (d *device) applyResponse(body []byte) {
 			}
 		case inform.EffectWireGuardKeypair:
 			logs = append(logs, fmt.Sprintf("%s: WireGuard keypair requested (%s), answering on the next inform", d.spec.MAC, e.Text))
+		case inform.EffectStateSaveFailed:
+			logs = append(logs, fmt.Sprintf("%s: save state: %s", d.spec.MAC, e.Text))
 		case inform.EffectSpeedTest:
 			if e.Text != "" {
 				logs = append(logs, fmt.Sprintf("%s: speed-test requested via %s (emulated)", d.spec.MAC, e.Text))

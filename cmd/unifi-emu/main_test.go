@@ -39,6 +39,24 @@ func TestInformURLDefault(t *testing.T) {
 	}
 }
 
+func TestStateDirDefault(t *testing.T) {
+	for name, tc := range map[string]struct {
+		env  map[string]string
+		want string
+	}{
+		"neither":        {nil, ""},
+		"sim only":       {map[string]string{"SIM_STATE_DIR": "/sim"}, "/sim"},
+		"unifi_emu only": {map[string]string{"UNIFI_EMU_STATE_DIR": "/c"}, "/c"},
+		"unifi_emu wins": {map[string]string{"UNIFI_EMU_STATE_DIR": "/c", "SIM_STATE_DIR": "/sim"}, "/c"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := stateDirDefault(func(k string) string { return tc.env[k] }); got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestReadyFilePath(t *testing.T) {
 	if got := readyFilePath(func(string) string { return "" }); got != defaultReadyFile {
 		t.Errorf("got %q, want %q", got, defaultReadyFile)

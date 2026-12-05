@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 	"sync"
 	"time"
+
+	"github.com/jamesbraid/unifi-emu/inform"
 )
 
 // Option customizes an Emu fleet.
@@ -17,10 +20,22 @@ func WithInformInterval(d time.Duration) Option {
 	return func(e *Emu) { e.interval = d }
 }
 
+// WithStateDir keeps each device's adoption state in dir, so a restarted
+// fleet comes back adopted instead of pending. Add resumes a device from its
+// file when there is one, and the device rewrites the file whenever the
+// controller changes its state. A file that exists wins over
+// DeviceSpec.Resume, because it is the newer of the two. The file is
+// inform.SessionState as JSON, named for the MAC: 0227221e0011.json for
+// 02:27:22:1e:00:11.
+func WithStateDir(dir string) Option {
+	return func(e *Emu) { e.stateDir = dir }
+}
+
 // Emu is a fleet of emulated UniFi devices informing one controller.
 type Emu struct {
 	informURL string
 	interval  time.Duration
+	stateDir  string
 
 	mu      sync.Mutex
 	devices map[string]*device // keyed by normalized MAC
@@ -79,12 +94,45 @@ func (e *Emu) Add(specs ...DeviceSpec) error {
 			return fmt.Errorf("emu: duplicate MAC %q", mac)
 		}
 		spec.MAC = mac
+		if e.stateDir != "" {
+			saved, err := loadState(e.stateDir, mac)
+			if err != nil {
+				return err
+			}
+			if saved != nil {
+				spec.Resume = saved
+			}
+		}
 		d, err := newDevice(spec, e.informURL)
 		if err != nil {
 			return err
 		}
 		d.interval = e.interval
+		if err := e.keepState(d, spec.Resume != nil); err != nil {
+			return err
+		}
 		e.devices[mac] = d
+	}
+	return nil
+}
+
+// keepState wires d to save its state into the state directory, if the fleet
+// has one. A resumed device is saved at once, so the directory holds every
+// device with something to resume even when the controller changes nothing
+// this run.
+func (e *Emu) keepState(d *device, resumed bool) error {
+	if e.stateDir == "" {
+		return nil
+	}
+	if err := os.MkdirAll(e.stateDir, 0o700); err != nil {
+		return fmt.Errorf("state directory: %w", err)
+	}
+	mac := d.spec.MAC
+	d.save = func(st inform.SessionState) error { return saveState(e.stateDir, mac, st) }
+	if resumed {
+		if err := d.save(d.session.State()); err != nil {
+			return fmt.Errorf("save state for %s: %w", mac, err)
+		}
 	}
 	return nil
 }

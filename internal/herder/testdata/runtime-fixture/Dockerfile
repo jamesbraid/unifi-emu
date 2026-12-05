@@ -11,7 +11,7 @@
 #
 # The build stage stays on the host's native platform and cross-compiles
 # (CGO is off), so an arm64 host builds the amd64 binary without emulation.
-FROM golang:1.25-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY internal/herder/testdata/runtime-fixture ./internal/herder/testdata/runtime-fixture

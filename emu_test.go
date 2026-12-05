@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jamesbraid/unifi-emu/informtest"
 )
 
 func waitCtx(t *testing.T, d time.Duration) context.Context {
@@ -122,8 +124,8 @@ func TestStartTwiceErrors(t *testing.T) {
 }
 
 func TestWaitState(t *testing.T) {
-	fc := newFakeController(t, nil)
-	e := New(fc.informURL(), WithInformInterval(20*time.Millisecond))
+	c := informtest.New(t)
+	e := New(c.URL(), WithInformInterval(20*time.Millisecond))
 	specs := []DeviceSpec{ugwSpec(), uswSpec(), uapSpec()}
 	if err := e.Add(specs...); err != nil {
 		t.Fatalf("Add: %v", err)
@@ -139,7 +141,7 @@ func TestWaitState(t *testing.T) {
 		}
 	}
 
-	fc.adoptCalled.Store(true)
+	adoptAll(c)
 	for _, spec := range specs {
 		if err := e.WaitState(waitCtx(t, 2*time.Second), spec.MAC, StateConnected); err != nil {
 			t.Errorf("%s connected: %v", spec.Model, err)

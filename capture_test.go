@@ -5,14 +5,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"github.com/jamesbraid/unifi-emu/informtest"
 )
 
 // captureFile gives d a capture sink writing to a fresh file and returns the
@@ -33,29 +30,22 @@ func captureFile(t *testing.T, d *device) string {
 // payload a second time after EncodeInform had taken the answer, so the
 // record of the inform that carried it showed an inform without it.
 func TestCaptureRecordsThePayloadThatWasSent(t *testing.T) {
-	var sent []byte
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		if pkt, err := inform.Decode(body, adoptKey); err == nil {
-			sent = pkt.Payload
-		}
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	t.Cleanup(srv.Close)
-
-	d, err := newDevice(ugwSpec(), srv.URL+"/inform")
+	c := informtest.New(t)
+	c.Reply(informtest.JSON(`{"_type":"cmd","cmd":"set-adopt","key":"` + adoptKey + `"}`))
+	d, err := newDevice(ugwSpec(), c.URL())
 	if err != nil {
 		t.Fatal(err)
 	}
+	d.informOnce(context.Background()) // adopted by the reply
 	path := captureFile(t, d)
-	d.applyResponse([]byte(`{"_type":"cmd","cmd":"set-adopt","key":"` + adoptKey + `"}`))
 	d.applyResponse([]byte(`{"_type":"cmd","cmd":"wg-genkeypair","request_id":"r1"}`))
 	d.informOnce(context.Background())
-	srv.Close() // the handler has returned; sent is safe to read
 
-	if sent == nil {
-		t.Fatal("the controller decoded no inform")
+	last, ok := c.LastInform()
+	if !ok || last.Key != adoptKey {
+		t.Fatalf("the controller decoded no adopted inform: %+v", last)
 	}
+	sent := last.Payload
 	f, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)

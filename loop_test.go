@@ -3,9 +3,6 @@ package emu
 import (
 	"bytes"
 	"context"
-	"encoding/binary"
-	"encoding/json"
-	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jamesbraid/unifi-emu/inform"
+	"github.com/jamesbraid/unifi-emu/informtest"
 )
 
 func ugwSpec() DeviceSpec {
@@ -33,107 +31,53 @@ func uapSpec() DeviceSpec {
 	return DeviceSpec{MAC: "00:15:6d:00:00:01", Model: "U7MP", IP: "10.0.0.57"}
 }
 
-// fakeController is a minimal in-memory UniFi controller speaking the real
-// inform wire format. Until adoptCalled is set it answers every inform with
-// 404 (nothing queued), like a real controller does for pending devices. Once
-// adoption is "clicked" it answers a default-key inform with set-adopt and
-// adopted-key informs with a noop, exactly the real adoption handshake.
-type fakeController struct {
-	adoptKey   string
-	server     *httptest.Server
-	stateProbe func() DeviceState // optional; sampled at the first adopt-key inform
-
-	informs    atomic.Int64
-	sawDefault atomic.Bool
-	sawAdopted atomic.Bool
-	// adoptCalled is the "user clicked Adopt in the UI" switch.
-	adoptCalled atomic.Bool
-	// firstAdoptedState is the probed device state when the first adopt-key
-	// inform arrived, -1 until then.
-	firstAdoptedState atomic.Int32
-	// firstAdoptedProtocolState is the state field in the first inform
-	// encrypted with the adopted key.
-	firstAdoptedProtocolState atomic.Int32
-	lastPayload               atomic.Value // map[string]any of the latest inform
-}
-
-// newFakeController starts the controller. stateProbe, when non-nil, must be
-// supplied here: anything stored on the struct after httptest.NewServer has
-// spawned its goroutines would race with the handlers.
-func newFakeController(t *testing.T, stateProbe func() DeviceState) *fakeController {
-	t.Helper()
-	fc := &fakeController{adoptKey: adoptKey, stateProbe: stateProbe}
-	fc.firstAdoptedState.Store(-1)
-	fc.firstAdoptedProtocolState.Store(-1)
-	fc.server = httptest.NewServer(http.HandlerFunc(fc.handleInform))
-	t.Cleanup(fc.server.Close)
-	return fc
-}
-
-func (fc *fakeController) informURL() string { return fc.server.URL + "/inform" }
-
-func (fc *fakeController) handleInform(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, "read body", http.StatusBadRequest)
-		return
-	}
-	pkt, err := inform.Decode(body, inform.DefaultKey)
-	usedDefault := err == nil
-	if !usedDefault {
-		pkt, err = inform.Decode(body, fc.adoptKey)
-	}
-	if err != nil {
-		http.Error(w, "undecryptable", http.StatusBadRequest)
-		return
-	}
-	fc.informs.Add(1)
-	if usedDefault {
-		fc.sawDefault.Store(true)
-	} else {
-		fc.sawAdopted.Store(true)
-		if fc.stateProbe != nil {
-			fc.firstAdoptedState.CompareAndSwap(-1, int32(fc.stateProbe()))
-		}
-	}
-	var m map[string]any
-	if err := json.Unmarshal(pkt.Payload, &m); err == nil {
-		fc.lastPayload.Store(m)
-		if !usedDefault {
-			if state, ok := m["state"].(float64); ok {
-				fc.firstAdoptedProtocolState.CompareAndSwap(-1, int32(state))
-			}
-		}
-	}
-
-	if !fc.adoptCalled.Load() {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-
-	// The real controller encrypts its reply with the key the device used.
-	key := fc.adoptKey
-	reply := `{"_type":"noop","interval":1}`
-	if usedDefault {
-		key = inform.DefaultKey
-		reply = `{"_type":"cmd","cmd":"set-adopt","key":"` + fc.adoptKey +
-			`","uri":"` + fc.server.URL + `/inform"}`
-	}
-	enc, err := (&inform.Packet{MAC: pkt.MAC, Payload: []byte(reply)}).Encode(key)
-	if err != nil {
-		http.Error(w, "encode reply", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/x-binary")
-	_, _ = w.Write(enc)
-}
-
 func deviceKey(d *device) string {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.session.AuthKey()
 }
 
+// runDevice starts d's inform loop until the test ends.
+func runDevice(t *testing.T, d *device) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		d.run(ctx)
+	}()
+	t.Cleanup(func() { cancel(); <-done })
+}
+
+// waitFor polls cond every 5ms for up to 2s.
+func waitFor(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out after 2s waiting for %s", what)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// adoptAll makes c answer as a controller does once the user has clicked
+// Adopt: a default-key inform gets set-adopt, an adopted-key inform a noop.
+// Every device gets the same key, so one controller serves several.
+func adoptAll(c *informtest.Controller) {
+	setAdopt := informtest.JSON(`{"_type":"cmd","cmd":"set-adopt","key":"` + adoptKey + `","uri":"` + c.URL() + `"}`)
+	noop := informtest.JSON(`{"_type":"noop","interval":1}`)
+	c.FallbackFunc(func(in informtest.Inform) informtest.Reply {
+		if in.Key == inform.DefaultKey {
+			return setAdopt
+		}
+		return noop
+	})
+}
+
+// The real adoption handshake: the controller 404s a pending device until
+// the user clicks Adopt, then answers its default-key inform with set-adopt
+// and its adopted-key informs with a noop.
 func TestDeviceLoopFullHandshake(t *testing.T) {
 	specs := map[string]DeviceSpec{
 		"ugw": ugwSpec(),
@@ -142,59 +86,63 @@ func TestDeviceLoopFullHandshake(t *testing.T) {
 	}
 	for name, spec := range specs {
 		t.Run(name, func(t *testing.T) {
-			// The inform URL lives in the session with no setter, so the
-			// device must be built pointing at the controller. The controller
-			// needs the device's State probe, and the device needs the
-			// controller's URL: break the cycle with a closure that reads d,
-			// which is set well before the first adopt-key inform samples it.
-			var d *device
-			fc := newFakeController(t, func() DeviceState { return d.State() })
-			var err error
-			d, err = newDevice(spec, fc.informURL())
+			c := informtest.New(t)
+			d, err := newDevice(spec, c.URL())
 			if err != nil {
 				t.Fatalf("newDevice: %v", err)
 			}
 			d.interval = 20 * time.Millisecond
 
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			go d.run(ctx)
+			// Sampled at the first adopt-key inform: the device state then,
+			// and the state field the inform carried.
+			firstAdoptedState := atomic.Int32{}
+			firstAdoptedState.Store(-1)
+			firstProtocolState := atomic.Int32{}
+			firstProtocolState.Store(-1)
+			c.OnInform(func(in informtest.Inform) {
+				if in.Key == inform.DefaultKey {
+					return
+				}
+				if firstAdoptedState.CompareAndSwap(-1, int32(d.State())) {
+					if st, ok := in.Fields["state"].(float64); ok {
+						firstProtocolState.Store(int32(st))
+					}
+				}
+			})
+			runDevice(t, d)
 
 			// Pending: the controller has nothing queued, so it 404s.
 			time.Sleep(150 * time.Millisecond)
-			if got := fc.informs.Load(); got < 3 {
-				t.Errorf("informs after 150ms = %d, want >= 3", got)
+			informs := c.Informs()
+			if len(informs) < 3 {
+				t.Errorf("informs after 150ms = %d, want >= 3", len(informs))
 			}
-			if !fc.sawDefault.Load() {
-				t.Error("controller never saw a default-key inform")
+			for _, in := range informs {
+				if in.Key != inform.DefaultKey || in.Status != http.StatusNotFound {
+					t.Errorf("pending inform on key %q answered %d, want the default key and 404", in.Key, in.Status)
+				}
 			}
 			if got := d.State(); got != StatePending {
 				t.Errorf("state = %v, want PENDING while controller 404s", got)
 			}
-			if p, ok := fc.lastPayload.Load().(map[string]any); !ok || p["default"] != true {
-				t.Errorf("last payload default flag = %v, want true while pending", p["default"])
+			if in, ok := c.LastInform(); !ok || in.Fields["default"] != true {
+				t.Errorf("last payload default flag = %v, want true while pending", in.Fields["default"])
 			}
 
 			// Adoption: the user clicks Adopt. The device must rotate keys
 			// mid-stream, inform once with the adopt key while ADOPTING, then connect.
-			fc.adoptCalled.Store(true)
-			deadline := time.Now().Add(2 * time.Second)
-			for d.State() != StateConnected {
-				if time.Now().After(deadline) {
-					t.Fatalf("state = %v after 2s, want CONNECTED", d.State())
-				}
-				time.Sleep(5 * time.Millisecond)
-			}
-			if !fc.sawAdopted.Load() {
-				t.Error("controller never saw an adopt-key inform")
+			adoptAll(c)
+			waitFor(t, "CONNECTED", func() bool { return d.State() == StateConnected })
+			if in, _ := c.LastInform(); in.Key != adoptKey {
+				t.Errorf("last inform on key %q, want the adopt key", in.Key)
 			}
 			if got := deviceKey(d); got != adoptKey {
 				t.Errorf("key = %q, want rotated key %q", got, adoptKey)
 			}
-			if got := DeviceState(fc.firstAdoptedState.Load()); got != StateAdopting {
+			if got := DeviceState(firstAdoptedState.Load()); got != StateAdopting {
 				t.Errorf("first adopt-key inform sent in state %v, want ADOPTING", got)
 			}
-			if got := fc.firstAdoptedProtocolState.Load(); got != 4 {
+			if got := firstProtocolState.Load(); got != 4 {
 				t.Errorf("first adopt-key inform protocol state = %d, want 4", got)
 			}
 		})
@@ -202,70 +150,26 @@ func TestDeviceLoopFullHandshake(t *testing.T) {
 }
 
 func TestDeviceLoopSwitchesToNegotiatedGCM(t *testing.T) {
-	var sawGCM atomic.Bool
-	var calls atomic.Int64
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, "read body", http.StatusBadRequest)
-			return
-		}
-		call := calls.Add(1)
-		key := inform.DefaultKey
-		if call > 1 {
-			key = adoptKey
-			if len(body) >= 16 && binary.BigEndian.Uint16(body[14:16])&(1<<3) != 0 {
-				sawGCM.Store(true)
-			}
-		}
-		pkt, err := inform.Decode(body, key)
-		if err != nil {
-			http.Error(w, "decode request", http.StatusBadRequest)
-			return
-		}
+	c := informtest.New(t)
+	c.Reply(informtest.JSON(`{"_type":"setparam","mgmt_cfg":"cfgversion=abc123\nauthkey=` + adoptKey + `\nuse_aes_gcm=true\n"}`))
+	c.Fallback(informtest.JSON(`{"_type":"noop"}`))
 
-		reply := `{"_type":"setparam","mgmt_cfg":"cfgversion=abc123\nauthkey=` +
-			adoptKey + `\nuse_aes_gcm=true\n"}`
-		if call > 1 {
-			reply = `{"_type":"noop"}`
-		}
-		response := &inform.Packet{MAC: pkt.MAC, Payload: []byte(reply)}
-		var enc []byte
-		if call > 1 {
-			enc, err = response.EncodeGCM(key)
-		} else {
-			enc, err = response.Encode(key)
-		}
-		if err != nil {
-			http.Error(w, "encode response", http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "application/x-binary")
-		_, _ = w.Write(enc)
-	}))
-	t.Cleanup(srv.Close)
-
-	d, err := newDevice(uapSpec(), srv.URL+"/inform")
+	d, err := newDevice(uapSpec(), c.URL())
 	if err != nil {
 		t.Fatalf("newDevice: %v", err)
 	}
 	d.interval = 10 * time.Millisecond
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go d.run(ctx)
+	runDevice(t, d)
 
-	deadline := time.Now().Add(2 * time.Second)
-	for !sawGCM.Load() {
-		if time.Now().After(deadline) {
-			t.Fatal("device never switched to a GCM inform after use_aes_gcm=true")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	waitFor(t, "a GCM inform after use_aes_gcm=true", func() bool {
+		in, ok := c.LastInform()
+		return ok && in.GCM && in.Key == adoptKey
+	})
 }
 
 func TestDeviceLoopStopsOnContextCancel(t *testing.T) {
-	fc := newFakeController(t, nil)
-	d, err := newDevice(ugwSpec(), fc.informURL())
+	c := informtest.New(t)
+	d, err := newDevice(ugwSpec(), c.URL())
 	if err != nil {
 		t.Fatalf("newDevice: %v", err)
 	}
@@ -278,19 +182,41 @@ func TestDeviceLoopStopsOnContextCancel(t *testing.T) {
 		d.run(ctx)
 	}()
 
-	deadline := time.Now().Add(2 * time.Second)
-	for fc.informs.Load() == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("no inform within 2s; loop never started")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-
+	waitFor(t, "the first inform", func() bool { return c.Count() > 0 })
 	cancel()
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("run did not return within 2s of cancel")
+	}
+}
+
+// A Forget on Network 11.0.99: the controller answers the adopted device's
+// next inform with a setdefault envelope, and the device goes back to pending
+// on the default key, where it gets the 404s of a device nobody adopted.
+func TestDeviceLoopForgottenOnNetwork11(t *testing.T) {
+	c := informtest.New(t)
+	c.Reply(informtest.JSON(`{"_type":"cmd","cmd":"set-adopt","key":"` + adoptKey + `"}`))
+	c.Fallback(informtest.JSON(`{"_type":"noop"}`))
+	d, err := newDevice(uswSpec(), c.URL())
+	if err != nil {
+		t.Fatalf("newDevice: %v", err)
+	}
+	d.interval = 10 * time.Millisecond
+	runDevice(t, d)
+	waitFor(t, "CONNECTED", func() bool { return d.State() == StateConnected })
+
+	c.Fallback(informtest.NotFound)
+	c.Forget(informtest.ForgetNetwork11())
+	waitFor(t, "PENDING after the Forget", func() bool { return d.State() == StatePending })
+	waitFor(t, "a 404 on the default key", func() bool {
+		in, _ := c.LastInform()
+		return in.Key == inform.DefaultKey && in.Status == http.StatusNotFound
+	})
+	for _, in := range c.Informs() {
+		if in.Status == http.StatusBadRequest {
+			t.Errorf("an inform was refused: the device kept the forgotten key")
+		}
 	}
 }
 
@@ -321,29 +247,11 @@ func TestInformStatusTransitionsLogged(t *testing.T) {
 	log.SetOutput(&logs)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 
-	var calls atomic.Int64
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if calls.Add(1) <= 2 { // two "pending, nothing queued" replies, then 200s
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		body, _ := io.ReadAll(r.Body)
-		pkt, err := inform.Decode(body, inform.DefaultKey)
-		if err != nil {
-			http.Error(w, "undecryptable", http.StatusBadRequest)
-			return
-		}
-		enc, err := (&inform.Packet{MAC: pkt.MAC, Payload: []byte(`{"_type":"noop","interval":1}`)}).Encode(inform.DefaultKey)
-		if err != nil {
-			http.Error(w, "encode reply", http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "application/x-binary")
-		_, _ = w.Write(enc)
-	}))
-	t.Cleanup(srv.Close)
+	c := informtest.New(t)
+	c.Reply(informtest.NotFound, informtest.NotFound) // two "pending, nothing queued" replies
+	c.Fallback(informtest.JSON(`{"_type":"noop","interval":1}`))
 
-	d, err := newDevice(ugwSpec(), srv.URL+"/inform")
+	d, err := newDevice(ugwSpec(), c.URL())
 	if err != nil {
 		t.Fatalf("newDevice: %v", err)
 	}
@@ -398,12 +306,9 @@ func TestInformStatusHeartbeatWhileStuck(t *testing.T) {
 	t.Cleanup(func() { informStatusHeartbeat = prevHeartbeat })
 
 	// A controller that never lists the device: 404, every time, forever.
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	t.Cleanup(srv.Close)
+	c := informtest.New(t)
 
-	d, err := newDevice(ugwSpec(), srv.URL+"/inform")
+	d, err := newDevice(ugwSpec(), c.URL())
 	if err != nil {
 		t.Fatalf("newDevice: %v", err)
 	}

@@ -18,8 +18,9 @@ Releases are pre-1.0 semver.
 The release notes name every breaking change and what a caller must do about
 it. After 1.0, a breaking change is a major bump.
 
-Not covered: the root `emu` package, the `unifi-emu` CLI and its `SIM_*`
-variables, everything under `internal/`, and stderr. They change when the
+Not covered: the root `emu` package, the `informtest` package (see below), the
+`unifi-emu` CLI and its `SIM_*` variables, everything under `internal/`, and
+stderr. They change when the
 controller does. The root package's `ModelProfile`, `Profile` and `Models`
 are deprecated aliases for the `catalog` ones and are kept working, but only
 the `catalog` names carry the promise below.
@@ -132,6 +133,27 @@ Not breaking:
   literals, or a new field breaks your build.
 - The contents of the inform payload a `Session` builds and the commands it
   answers. They follow what real devices send and grow in patch releases.
+
+## The `informtest` package
+
+`github.com/jamesbraid/unifi-emu/informtest` is a fake controller for testing
+inform clients in-process. It imports only `inform` and the standard library.
+
+It is **not** a stable surface yet. Any release may rename, remove or change
+its identifiers and behaviour, and the release notes will say so. Three
+reasons:
+
+- It is new, and has one caller, this repo's own loop tests. Its shape should
+  settle once a second project, such as disunified's replay tests, has used
+  it.
+- What it models comes from a few captures. The `Forget` presets in particular
+  will be corrected as more controller versions are observed, and a test
+  pinned to today's behaviour should break when that happens.
+- A change costs a caller a test fix, not a broken build of shipped code.
+
+The parts that track the protocol follow `inform`'s rules anyway: it decodes
+whatever `inform.Decode` accepts, and it encrypts replies with
+`Packet.Encode` and `Packet.EncodeGCM`.
 
 ## The `herder` package
 

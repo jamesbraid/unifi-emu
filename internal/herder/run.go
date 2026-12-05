@@ -4,14 +4,18 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
 	wire "github.com/jamesbraid/unifi-emu/herder"
+	"github.com/jamesbraid/unifi-emu/inform"
 )
 
 // Exit statuses. 2 is reserved for CLI usage errors detected before protocol
@@ -40,10 +44,14 @@ var errStopped = errors.New("herder: stopped")
 
 // Instance is one running device container, as the lifecycle layer exposes
 // it. Terminate performs the whole documented sequence for one container:
-// stop, wait up to the stop timeout, then force-remove.
+// stop, wait up to the stop timeout, then force-remove. Stop does only the
+// first two, so ReadFile can still copy what the device wrote; ReadFile
+// returns an error matching fs.ErrNotExist for a file that is not there.
 type Instance interface {
 	ID() string
 	Terminate(ctx context.Context, stopTimeout time.Duration) error
+	Stop(ctx context.Context, stopTimeout time.Duration) error
+	ReadFile(ctx context.Context, path string) ([]byte, error)
 	Logs(ctx context.Context) (io.ReadCloser, error)
 }
 
@@ -229,6 +237,10 @@ func (r *run) validate(ctx context.Context) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
+	states, err := RequestStates(req.Devices)
+	if err != nil {
+		return Plan{}, err
+	}
 	if err := CheckInformURL(r.opts.InformURL); err != nil {
 		return Plan{}, err
 	}
@@ -245,7 +257,7 @@ func (r *run) validate(ctx context.Context) (Plan, error) {
 	}
 	plan, err := BuildPlan(PlanInput{
 		RunID: r.opts.RunID, Network: r.opts.Network, InformURL: r.opts.InformURL,
-		Devices: devices, Runtime: cfg, SyntheticImage: r.opts.SyntheticImage,
+		Devices: devices, States: states, Runtime: cfg, SyntheticImage: r.opts.SyntheticImage,
 	})
 	if err != nil {
 		return Plan{}, err
@@ -401,7 +413,10 @@ func (r *run) finish(parent context.Context, cause error) int {
 		r.diagf("%s in phase %s: %s", failure.Code, failure.Phase, failure.Detail)
 	}
 
-	complete, dockerLost := r.cleanup(ctx)
+	// Only a clean stop reports states. A failed run's devices may be
+	// half-adopted, and its failed event is the verdict, not a fleet to
+	// carry forward.
+	complete, dockerLost, saved := r.cleanup(ctx, failure == nil)
 	// The containers are gone, so their streams are ending. Wait for the
 	// tail before the terminal event, which is the caller's cue that the
 	// herder is done writing.
@@ -432,7 +447,7 @@ func (r *run) finish(parent context.Context, cause error) int {
 		})
 		return failure.Code.ExitStatus()
 	default:
-		if err := r.out.Stopped(r.opts.RunID, r.stopReason()); err != nil {
+		if err := r.out.Stopped(r.opts.RunID, r.stopReason(), saved); err != nil {
 			r.diagf("cannot write the stopped event: %v", err)
 			return ExitFailure
 		}
@@ -441,26 +456,35 @@ func (r *run) finish(parent context.Context, cause error) int {
 }
 
 // cleanup stops and removes every container this run owns, then confirms none
-// remains. It never touches the caller's controller or network.
-func (r *run) cleanup(ctx context.Context) (complete, dockerLost bool) {
+// remains. With save, it first collects the state each device saved. It never
+// touches the caller's controller or network.
+func (r *run) cleanup(ctx context.Context, save bool) (complete, dockerLost bool, saved []StoppedDevice) {
 	// A backend that never came up cannot have created anything, so there is
 	// nothing to stop and nothing to prove. Calling through the nil interface
 	// would panic on exactly the path that most needs to report cleanly: an
 	// unreachable Docker daemon.
 	if r.opts.Backend == nil {
-		return true, false
+		return true, false, nil
 	}
 	units := r.snapshot()
 	errs := make([]error, len(units))
+	found := make([][]StoppedDevice, len(units))
 	var wg sync.WaitGroup
 	for i, lu := range units {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			if save {
+				found[i] = r.savedStates(ctx, lu)
+			}
 			errs[i] = lu.inst.Terminate(ctx, r.opts.StopTimeout)
 		}()
 	}
 	wg.Wait()
+	for _, f := range found {
+		saved = append(saved, f...)
+	}
+	slices.SortFunc(saved, func(a, b StoppedDevice) int { return a.Index - b.Index })
 
 	complete = true
 	for i, err := range errs {
@@ -473,12 +497,49 @@ func (r *run) cleanup(ctx context.Context) (complete, dockerLost bool) {
 	switch {
 	case err != nil:
 		r.diagf("confirm cleanup: %v", r.redact.redact(err.Error()))
-		return false, true
+		return false, true, nil
 	case remaining > 0:
 		r.diagf("%d container(s) still carry the run label after cleanup", remaining)
-		return false, false
+		return false, false, nil
 	}
-	return complete, false
+	return complete, false, saved
+}
+
+// savedStates stops one unit's container and reads back the state file each
+// of its devices wrote. Stopping first means the device has made its last
+// change before the file is read. A device with no file has nothing to
+// resume and is left out; any other failure costs only that device's entry,
+// never the stop, and is explained on stderr.
+func (r *run) savedStates(ctx context.Context, lu *live) []StoppedDevice {
+	if err := lu.inst.Stop(ctx, r.opts.StopTimeout); err != nil {
+		r.diagf("stop unit %s to read its device states: %v", lu.unit.DeviceIndices(), r.redact.redact(err.Error()))
+		return nil
+	}
+	var out []StoppedDevice
+	for _, d := range lu.unit.Devices {
+		body, err := lu.inst.ReadFile(ctx, containerStatePath(d.MAC))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			r.diagf("read device %d state: %v", d.Index, r.redact.redact(err.Error()))
+			continue
+		}
+		// Decoded and re-encoded so the event carries exactly the fields
+		// a request may hand back.
+		var st inform.SessionState
+		if err := json.Unmarshal(body, &st); err != nil {
+			r.diagf("device %d saved a state that does not decode: %v", d.Index, err)
+			continue
+		}
+		raw, err := json.Marshal(st)
+		if err != nil {
+			r.diagf("encode device %d state: %v", d.Index, err)
+			continue
+		}
+		out = append(out, StoppedDevice{Identity: d, State: raw})
+	}
+	return out
 }
 
 func (r *run) emitFailed(ev FailedEvent) {

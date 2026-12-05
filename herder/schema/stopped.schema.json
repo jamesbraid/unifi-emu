@@ -12,6 +12,41 @@
     "reason": {
       "description": "signal: the herder handled SIGTERM or SIGINT. canceled: the run was cancelled without a signal.",
       "enum": ["signal", "canceled"]
+    },
+    "devices": {
+      "description": "The state each device's runtime saved, in request order, for the devices that saved one. Absent when none did, and from herders before this field.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/device" }
+    }
+  },
+  "$defs": {
+    "device": {
+      "description": "A device's public identity and the state its runtime saved before its container was removed.",
+      "type": "object",
+      "required": ["index", "model", "mac", "serial", "name", "state"],
+      "properties": {
+        "index": {
+          "description": "The device's position in the request.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "model": { "type": "string", "pattern": "^[ -~]+$" },
+        "mac": {
+          "description": "Lowercase, colon-separated, locally administered unicast.",
+          "type": "string",
+          "pattern": "^[0-9a-f][26ae](:[0-9a-f]{2}){5}$"
+        },
+        "serial": { "type": "string", "pattern": "^[ -~]{1,12}$" },
+        "name": {
+          "description": "A lowercase RFC 1123 label of at most 63 bytes.",
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+        },
+        "state": {
+          "description": "An inform.SessionState. Pass it back as this device's request state, with the same mac, to bring the device back adopted. It holds the device's inform key.",
+          "type": "object"
+        }
+      }
     }
   }
 }

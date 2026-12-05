@@ -3,7 +3,9 @@ package herder
 import (
 	"encoding/json"
 	"net"
+	"strings"
 
+	"github.com/jamesbraid/unifi-emu/inform"
 	"github.com/moby/moby/api/types/container"
 	networktypes "github.com/moby/moby/api/types/network"
 	"github.com/testcontainers/testcontainers-go"
@@ -23,15 +25,30 @@ const (
 const (
 	envInformURL   = "UNIFI_EMU_INFORM_URL"
 	envDevicesJSON = "UNIFI_EMU_DEVICES_JSON"
+	envStateDir    = "UNIFI_EMU_STATE_DIR"
 )
+
+// containerStateDir is where a device runtime keeps each device's state, and
+// where the herder reads it back at stop. It sits at the root, next to the
+// readiness marker, because the synthetic image is FROM scratch.
+const containerStateDir = "/unifi-emu-state"
+
+// containerStatePath is the file one device's state lives in: its MAC's hex
+// digits, lowercase and unseparated, as the emulator names it.
+func containerStatePath(mac string) string {
+	return containerStateDir + "/" + strings.ReplaceAll(mac, ":", "") + ".json"
+}
 
 // devicePayload is one entry of UNIFI_EMU_DEVICES_JSON. It deliberately omits
 // the request index: a runtime is told who it is, not where it sat in a list.
+// State is left out for a device that has none, so a runtime that predates it
+// sees the same four keys as before.
 type devicePayload struct {
-	Model  string `json:"model"`
-	MAC    string `json:"mac"`
-	Serial string `json:"serial"`
-	Name   string `json:"name"`
+	Model  string               `json:"model"`
+	MAC    string               `json:"mac"`
+	Serial string               `json:"serial"`
+	Name   string               `json:"name"`
+	State  *inform.SessionState `json:"state,omitempty"`
 }
 
 // buildContainerRequest renders one unit as a stock testcontainers request.
@@ -42,8 +59,12 @@ func buildContainerRequest(plan Plan, unit Unit) testcontainers.ContainerRequest
 	devices := make([]devicePayload, len(unit.Devices))
 	for i, d := range unit.Devices {
 		devices[i] = devicePayload{Model: d.Model, MAC: d.MAC, Serial: d.Serial, Name: d.Name}
+		if st, ok := plan.States[d.Index]; ok {
+			devices[i].State = &st
+		}
 	}
-	// Identities are already validated ASCII, so this cannot fail.
+	// Identities are already validated ASCII and states were decoded from
+	// JSON, so this cannot fail.
 	payload, _ := json.Marshal(devices)
 
 	capAdd := append([]string(nil), unit.CapAdd...)
@@ -54,6 +75,7 @@ func buildContainerRequest(plan Plan, unit Unit) testcontainers.ContainerRequest
 		Env: map[string]string{
 			envInformURL:   plan.InformURL,
 			envDevicesJSON: string(payload),
+			envStateDir:    containerStateDir,
 		},
 		Networks: []string{plan.Network},
 		Labels: map[string]string{

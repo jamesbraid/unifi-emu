@@ -207,6 +207,19 @@ func fakeHerder(scenario string) int {
 		emitReady()
 		awaitStop()
 		return 1
+	case "saved":
+		// Each device comes back with the state it was started from, as a
+		// device the controller left alone would.
+		emitReady()
+		<-sigs
+		var saved []StoppedDevice
+		for i, d := range req.Devices {
+			if d.State != nil {
+				saved = append(saved, StoppedDevice{Identity: ready[i].Identity, State: *d.State})
+			}
+		}
+		out(StoppedEvent{Protocol: 1, Event: EventStopped, RunID: "run1", Reason: StopReasonSignal, Devices: &saved})
+		return 0
 	}
 	fmt.Fprintf(os.Stderr, "fake herder: unknown scenario %q\n", scenario)
 	return 1
@@ -272,6 +285,32 @@ func TestReadyReturnsDevicesAndStopEndsCleanly(t *testing.T) {
 	}
 	if err := run.Stop(); err != nil {
 		t.Fatalf("second Stop = %v, want the first result again", err)
+	}
+}
+
+// The request carries a device's saved state to the herder, and Saved hands
+// back what the stopped event carried.
+func TestSavedReturnsTheStoppedEventStates(t *testing.T) {
+	const state = `{"authkey":"aa03d5cfcc0d08eaf66e1cb798b07522","cfgversion":"5","adopted":true}`
+	raw := json.RawMessage(state)
+	opts := fakeOptions("saved")
+	opts.Devices = []RequestDevice{
+		{Model: "U7PRO", MAC: "02:00:00:00:00:00", State: &raw},
+		{Model: "USM8P"},
+	}
+	run := startFake(t, opts)
+	if _, err := run.Ready(readyCtx(t)); err != nil {
+		t.Fatalf("Ready: %v\nstderr:\n%s", err, run.Stderr())
+	}
+	if got := run.Saved(); got != nil {
+		t.Fatalf("Saved before Stop = %+v, want nil", got)
+	}
+	if err := run.Stop(); err != nil {
+		t.Fatalf("Stop: %v", err)
+	}
+	saved := run.Saved()
+	if len(saved) != 1 || saved[0].Index != 0 || saved[0].MAC != "02:00:00:00:00:00" || string(saved[0].State) != state {
+		t.Fatalf("Saved = %+v, want device 0 with %s", saved, state)
 	}
 }
 

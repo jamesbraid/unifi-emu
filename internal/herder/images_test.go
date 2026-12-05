@@ -1,14 +1,19 @@
 package herder
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"iter"
+	"path"
 	"reflect"
 	"strings"
 	"testing"
 
+	cerrdefs "github.com/containerd/errdefs"
 	dockerspec "github.com/moby/docker-image-spec/specs-go/v1"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
@@ -37,6 +42,9 @@ type fakeDocker struct {
 	// requireLiveContext makes the fake behave like the real client, which
 	// fails immediately once its context is done.
 	requireLiveContext bool
+	// files answers CopyFromContainer by path, as a one-file archive. A
+	// path not listed is the daemon's not-found error.
+	files map[string]string
 }
 
 func (f *fakeDocker) ServerVersion(context.Context, client.ServerVersionOptions) (client.ServerVersionResult, error) {
@@ -130,6 +138,19 @@ func (f *fakeDocker) ContainerRemove(ctx context.Context, id string, _ client.Co
 
 func (f *fakeDocker) ContainerLogs(context.Context, string, client.ContainerLogsOptions) (client.ContainerLogsResult, error) {
 	return io.NopCloser(strings.NewReader("")), nil
+}
+
+func (f *fakeDocker) CopyFromContainer(_ context.Context, _ string, opts client.CopyFromContainerOptions) (client.CopyFromContainerResult, error) {
+	body, ok := f.files[opts.SourcePath]
+	if !ok {
+		return client.CopyFromContainerResult{}, fmt.Errorf("no such path %s: %w", opts.SourcePath, cerrdefs.ErrNotFound)
+	}
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	_ = tw.WriteHeader(&tar.Header{Name: path.Base(opts.SourcePath), Mode: 0o600, Size: int64(len(body))})
+	_, _ = tw.Write([]byte(body))
+	_ = tw.Close()
+	return client.CopyFromContainerResult{Content: io.NopCloser(&buf)}, nil
 }
 
 var errNoSuchNetwork = errors.New("network not found")

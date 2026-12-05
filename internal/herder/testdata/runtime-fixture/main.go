@@ -3,7 +3,7 @@
 // container contract and nothing else, so the herder's tests can prove that
 // contract end to end without any image the repository cannot ship.
 //
-// It is deliberately dumb: two environment variables in, a periodic JSON
+// It is deliberately dumb: the contract's variables in, a periodic JSON
 // POST out, a readiness marker for HEALTHCHECK, and a clean exit on
 // SIGTERM. Any input it cannot honour is fatal — a runtime that invents an
 // identity is worse than one that never starts, because the invented one
@@ -30,10 +30,13 @@ import (
 	"time"
 )
 
-// The two variables the herder sets, and the only two it may set.
+// The three variables the herder sets, and the only three it may set. The
+// fixture keeps no adoption state, so it accepts envStateDir and writes
+// nothing there; the herder then reports no state for its device.
 const (
 	envInformURL  = "UNIFI_EMU_INFORM_URL"
 	envDevicesRaw = "UNIFI_EMU_DEVICES_JSON"
+	envStateDir   = "UNIFI_EMU_STATE_DIR"
 	envPrefix     = "UNIFI_EMU_"
 )
 
@@ -147,15 +150,15 @@ func informURL(raw string) (string, error) {
 	return raw, nil
 }
 
-// warnExtraEnv flags any other UNIFI_EMU_* variable. The contract is two
-// variables and nothing else; a third one means the herder is passing
+// warnExtraEnv flags any other UNIFI_EMU_* variable. The contract is three
+// variables and nothing else; a fourth one means the herder is passing
 // configuration a real opaque runtime would ignore, which is worth seeing
-// in the logs. It is not fatal — the two that matter are still honoured.
+// in the logs. It is not fatal — the ones that matter are still honoured.
 func warnExtraEnv(environ []string, logf func(string, ...any)) {
 	for _, kv := range environ {
 		k, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(k, envPrefix) && k != envInformURL && k != envDevicesRaw {
-			logf("ignoring unexpected %s (contract is %s and %s only)", k, envInformURL, envDevicesRaw)
+		if strings.HasPrefix(k, envPrefix) && k != envInformURL && k != envDevicesRaw && k != envStateDir {
+			logf("ignoring unexpected %s (contract is %s, %s and %s only)", k, envInformURL, envDevicesRaw, envStateDir)
 		}
 	}
 }

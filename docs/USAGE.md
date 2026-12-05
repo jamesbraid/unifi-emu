@@ -241,6 +241,96 @@ Failure is fatal and loud. When a device never reaches connected inside
 device, stops the fleet, and exits non-zero. Success is quiet: the container
 keeps running and informing until you stop it.
 
+## Keeping adoption across restarts
+
+An emulated device holds the key the controller gave it in memory. Stop the
+emulator and the controller still lists the device as adopted, but a new
+emulator with the same MAC starts on the default key, and the controller won't
+take it back until someone forgets and re-adopts it. To avoid that, save each
+device's state and hand it back on the next run.
+
+The state is `inform.SessionState` as JSON: the inform key, cfgversion,
+whether the device is adopted, whether AES-GCM is on, and what the controller
+has provisioned. It holds the key, so treat it like a credential.
+
+### From the CLI or the image
+
+Give the emulator a state directory with `-state-dir`, or `SIM_STATE_DIR` in
+the environment:
+
+```sh
+docker run --rm --network unifi -v "$PWD/state:/state" \
+  -e SIM_STATE_DIR=/state -e SIM_MODELS=U7PRO,USM8P,UGW3 \
+  unifi-emu:dev -inform http://controller:8080/inform
+```
+
+Each device gets one file, named for its MAC's hex digits:
+`0027221e0011.json` for `00:27:22:1e:00:11`. A device rewrites its file each
+time the controller changes its state, through a temporary file and a rename,
+so the file is always whole. At start, a device with a file resumes from it;
+a device without one starts fresh. A file that doesn't parse stops the
+emulator with an error naming the file, because starting fresh would throw the
+adoption away. Keep the MACs fixed between runs (explicit `mac` entries, or
+the same `SIM_MAC_BASE` and model order), or the files won't match anything.
+
+A resumed adopted device starts ADOPTING and informs on its saved key. It
+becomes CONNECTED on the first answer from the controller, as after a live
+adoption. It informs the URL this run was given, not the one saved in its
+state, since a restored controller often has a new address.
+
+### Through the herder
+
+Ask the herder to stop cleanly (SIGTERM, or `Run.Stop` in Go). Before it
+removes the containers, it stops them, reads back each device's saved state,
+and lists them on the `stopped` event:
+
+```json
+{"protocol":1,"event":"stopped","run_id":"3f9c01ab","reason":"signal","devices":[
+  {"index":0,"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","serial":"02AABBCCDDEE","name":"emu-u7pro-02aabbccddee",
+   "state":{"authkey":"…","cfgversion":"…","adopted":true,"use_aes_gcm":true,"inform_url":"…"}}]}
+```
+
+Only devices with something to resume are listed: those the controller adopted
+or changed, and those started from a state. A failed run lists none. To bring
+the fleet back, send each state as that device's `state` in the next request,
+with the same `mac`:
+
+```json
+{"version":1,"devices":[{"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","state":{"authkey":"…","adopted":true}}]}
+```
+
+A `state` without a `mac` is rejected. Herders before this feature reject a
+request with `state`, and never send `devices` on `stopped`. In Go:
+
+```go
+saved := run.Saved() // after run.Stop(); keep it with the snapshot
+// ...next run:
+devices := make([]herder.RequestDevice, len(saved))
+for i, s := range saved {
+	st := s.State
+	devices[i] = herder.RequestDevice{Model: s.Model, MAC: s.MAC, Serial: s.Serial, Name: s.Name, State: &st}
+}
+```
+
+A device that saved nothing is not in `saved`; request it as before.
+
+Only the synthetic image saves state. A device on an opaque runtime image is
+listed only if that runtime writes its state where the herder asks
+(`UNIFI_EMU_STATE_DIR`).
+
+### Snapshotted controllers
+
+The case this exists for is a controller image snapshotted with devices
+already adopted, such as unifi-containers' migrated fixtures. Save the
+`stopped` event's states next to the snapshot when you build it, and send them
+with the same MACs whenever you start devices against that snapshot.
+
+Whether a restored controller accepts the resumed devices and shows them
+connected has **not been measured yet**. The emulator side is tested against
+an in-process fake controller only. Until someone runs it against a real
+snapshot, treat devices that stay offline as a gap in this feature, not
+something your setup did wrong.
+
 ## As a CI service
 
 Compose and Woodpecker start services before the test step, so the emulator

@@ -182,6 +182,8 @@ The client's behaviour is stable too:
   within the stop timeout plus `Slack`. Only then does it kill.
 - `Run.RunID` returns the `started` event's id from the moment it arrives,
   including after `Ready` fails, after `Stop` and after a kill.
+- `Run.Saved` returns the `stopped` event's `devices`, and nil when the run
+  did not end in `stopped` or no device saved a state.
 - Unknown event fields are ignored, an unknown failure code is a
   `*FailedError`, and stderr is never parsed.
 
@@ -254,6 +256,12 @@ fills in the rest:
 - `name` is a lowercase RFC 1123 label of at most 63 bytes. A missing one is
   `emu-<model>-<mac hex>`, with the model lowercased and reduced to a label.
 - MACs, serials and names are unique within a request.
+- `state` is optional: a saved `inform.SessionState` as a JSON object, which
+  the device resumes from. It requires a non-empty `mac`. Its format is
+  `SessionState`'s JSON tags, under the `inform` rules above; fields the
+  herder does not know are dropped, not passed to the device. This is a new
+  optional field: a herder from before it rejects a request that sends it,
+  so a caller that sends it needs a herder that knows it.
 
 `--inform-url` must be exactly `http://<IPv4>:<port>/inform`, with a canonical,
 non-loopback IPv4 literal.
@@ -265,14 +273,23 @@ Stdout carries one JSON event per line and nothing else:
 | `started` | `run_id` |
 | `ready` | `run_id`, `devices`: `index`, `model`, `mac`, `serial`, `name`, `ip` |
 | `failed` | `run_id`, `phase`, `code`, `cause` (only with `cleanup_failed`), `message`, `cleanup_complete`, `devices`: the same minus `ip` |
-| `stopped` | `run_id`, `reason`: `signal` or `canceled` |
+| `stopped` | `run_id`, `reason`: `signal` or `canceled`, `devices` (only when a device saved a state): the `failed` fields plus `state` |
 
 `started` comes first, exactly once. `ready` comes at most once. The run ends
 with exactly one `failed` or `stopped`. `devices` are in request order, and
 `index` is the position in the request. Every field in the table is always
-present except `cause`; a `failed` event with no particular devices carries an
-empty `devices` list. `cleanup_complete` is false exactly when `code` is
-`cleanup_failed`.
+present except `cause` and the `stopped` event's `devices`; a `failed` event
+with no particular devices carries an empty `devices` list. `cleanup_complete`
+is false exactly when `code` is `cleanup_failed`.
+
+A `stopped` event's `devices` lists each device whose runtime saved a state,
+with that state as an `inform.SessionState` object, ready to send back as the
+device's request `state`. The herder stops each container before removing it
+and reads the state file the device wrote under `UNIFI_EMU_STATE_DIR`, a
+variable it sets on every device container. The synthetic image always writes
+one for a device the controller changed or that was started from a state; an
+opaque runtime that ignores the variable is never listed. A `failed` run lists
+no states. Herders before this field never send it.
 
 Failure codes, the phases each may appear in, and their exit statuses are
 fixed by the matrix in [`herder/protocol.go`](../herder/protocol.go). Match on

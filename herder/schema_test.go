@@ -140,6 +140,9 @@ func TestSchemasAcceptAndRejectByTheProtocolRules(t *testing.T) {
 		{"request", `{"version":1,"devices":[{"model":"U7PRO","ip":"172.28.0.9"}]}`, false},
 		{"request", `{"version":1,"devices":[{"model":"U7PRO","serial":"ABCDEFGHIJKLM"}]}`, false},
 		{"request", `{"version":1,"devices":[{"model":"U7PRO","name":"Not-A-Label"}]}`, false},
+		{"request", `{"version":1,"devices":[{"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","state":{"authkey":"k"}}]}`, true},
+		{"request", `{"version":1,"devices":[{"model":"U7PRO","state":{"authkey":"k"}}]}`, false},
+		{"request", `{"version":1,"devices":[{"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","state":"k"}]}`, false},
 
 		{"started", `{"protocol":1,"event":"started","run_id":"r","herder_version":"9.9.9"}`, true},
 		{"started", `{"protocol":2,"event":"started","run_id":"r"}`, false},
@@ -180,6 +183,12 @@ func TestSchemasAcceptAndRejectByTheProtocolRules(t *testing.T) {
 		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r","reason":"canceled","took":"2s"}`, true},
 		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r","reason":"timeout"}`, false},
 		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r"}`, false},
+		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r","reason":"signal","devices":[]}`, true},
+		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r","reason":"signal","devices":[` +
+			strings.Replace(dev, "}", `,"state":{"authkey":"k"}}`, 1) + `]}`, true},
+		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r","reason":"signal","devices":[` + dev + `]}`, false},
+		{"stopped", `{"protocol":1,"event":"stopped","run_id":"r","reason":"signal","devices":[` +
+			strings.Replace(dev, "}", `,"state":"k"}`, 1) + `]}`, false},
 	}
 	schemas := map[string]*jsonschema.Schema{}
 	for _, name := range schemaNames {
@@ -247,6 +256,7 @@ func TestSchemasMatchTheGoTypes(t *testing.T) {
 		{"failed", "", FailedEvent{}},
 		{"failed", "device", Identity{}},
 		{"stopped", "", StoppedEvent{}},
+		{"stopped", "device", StoppedDevice{}},
 	}
 	for _, c := range cases {
 		obj := rawSchema(t, c.schema)

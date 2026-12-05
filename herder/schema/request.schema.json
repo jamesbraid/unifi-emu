@@ -23,6 +23,7 @@
       "description": "One requested device. Only model is required. A missing or empty mac, serial or name is filled in by the herder. There is no ip field: Docker assigns the address.",
       "type": "object",
       "required": ["model"],
+      "dependentRequired": { "state": ["mac"] },
       "additionalProperties": false,
       "properties": {
         "model": {
@@ -43,6 +44,10 @@
           "description": "A lowercase RFC 1123 label of at most 63 bytes. Empty or missing means emu-<model>-<mac hex>.",
           "type": "string",
           "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "state": {
+          "description": "A saved inform.SessionState, usually a stopped event's state for this MAC from an earlier run. The device resumes from it and informs with the saved key instead of starting pending. Requires a non-empty mac. Herders before this field reject it.",
+          "type": "object"
         }
       }
     }

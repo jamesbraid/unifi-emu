@@ -6,6 +6,7 @@ import (
 	"io"
 
 	wire "github.com/jamesbraid/unifi-emu/herder"
+	"github.com/jamesbraid/unifi-emu/inform"
 )
 
 // requestVersion is the only device-request version this protocol accepts.
@@ -53,4 +54,28 @@ func DecodeRequest(r io.Reader) (Request, error) {
 		return Request{}, failf(CodeInvalidRequest, PhaseValidate, "the request lists no devices")
 	}
 	return req, nil
+}
+
+// RequestStates decodes the saved state each device carries, keyed by request
+// index. The device container gets the decoded state re-encoded rather than
+// the caller's bytes, so it only ever sees fields it knows. A state needs a
+// MAC: the controller knows the device by it, and a state under a generated
+// one would hold a key no controller ever gave that address.
+func RequestStates(devices []RequestDevice) (map[int]inform.SessionState, error) {
+	out := map[int]inform.SessionState{}
+	for i, d := range devices {
+		if d.State == nil { // absent, or JSON null
+			continue
+		}
+		if d.MAC == "" {
+			return nil, failf(CodeInvalidRequest, PhaseValidate,
+				"device %d carries a state but no mac", i)
+		}
+		var st inform.SessionState
+		if err := json.Unmarshal(*d.State, &st); err != nil {
+			return nil, wrapf(err, CodeInvalidRequest, PhaseValidate, "device %d state: %v", i, err)
+		}
+		out[i] = st
+	}
+	return out, nil
 }

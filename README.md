@@ -61,8 +61,8 @@ docker pull ghcr.io/jamesbraid/unifi-emu:latest
 go install github.com/jamesbraid/unifi-emu/cmd/unifi-emu-herder@latest
 ```
 
-The [usage guide](docs/USAGE.md) covers self-adoption, running as a CI service,
-and the integration suite.
+The [usage guide](docs/USAGE.md) covers self-adoption, keeping adoption across
+restarts (`SIM_STATE_DIR`), running as a CI service, and the integration suite.
 
 ## The one rule
 

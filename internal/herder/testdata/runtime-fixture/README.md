@@ -6,12 +6,12 @@ is provable in public, with a test double anyone can build from this tree.
 
 ## What it proves
 
-A qualifying runtime image is handed two environment variables and left
+A qualifying runtime image is handed three environment variables and left
 alone. This fixture is the executable statement of that:
 
 | Contract | How the fixture shows it |
 | --- | --- |
-| Two variables in, nothing else | Reads `UNIFI_EMU_INFORM_URL` and `UNIFI_EMU_DEVICES_JSON`; logs a warning naming any other `UNIFI_EMU_*` variable it was passed |
+| Three variables in, nothing else | Reads `UNIFI_EMU_INFORM_URL` and `UNIFI_EMU_DEVICES_JSON`, and accepts `UNIFI_EMU_STATE_DIR` without saving anything there; logs a warning naming any other `UNIFI_EMU_*` variable it was passed |
 | One device per container | `UNIFI_EMU_DEVICES_JSON` is a JSON array; zero, two or more is fatal |
 | No silent drift | Strict decoding — only `model`, `mac`, `serial`, `name`; an unknown key is fatal |
 | Bad input never runs | Missing variable, malformed JSON or an unusable inform URL logs to stderr and exits non-zero, so the container never reports healthy |

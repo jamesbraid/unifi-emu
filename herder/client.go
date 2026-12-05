@@ -337,6 +337,18 @@ func (r *Run) Stderr() string {
 	return r.tail.String()
 }
 
+// Saved returns the device states the stopped event carried, in request
+// order, or nil when the run did not end with one or no device saved a state.
+// Call it after Stop, and keep what it returns: it holds inform keys.
+func (r *Run) Saved() []StoppedDevice {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.stopped == nil || r.stopped.Devices == nil {
+		return nil
+	}
+	return *r.stopped.Devices
+}
+
 // Done is closed when the run ends: a terminal event arrived, or stdout
 // closed without one. A Done that closes before Stop means the fleet ended
 // on its own, and Err says why.

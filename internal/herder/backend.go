@@ -1,11 +1,14 @@
 package herder
 
 import (
+	"archive/tar"
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"time"
 
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 	"github.com/testcontainers/testcontainers-go"
@@ -228,6 +231,37 @@ func (d *dockerInstance) ID() string { return d.container.GetContainerID() }
 func (d *dockerInstance) Terminate(ctx context.Context, stopTimeout time.Duration) error {
 	return d.container.Terminate(ctx, testcontainers.StopTimeout(stopTimeout))
 }
+
+// Stop stops the container, waiting up to stopTimeout before the daemon kills
+// it, and leaves it in place for ReadFile. Terminate removes it afterwards.
+func (d *dockerInstance) Stop(ctx context.Context, stopTimeout time.Duration) error {
+	return d.container.Stop(ctx, &stopTimeout)
+}
+
+// ReadFile copies one file out of the container, running or stopped. It goes
+// through the herder's own client rather than testcontainers', whose copy
+// closes the shared provider client on the way out.
+func (d *dockerInstance) ReadFile(ctx context.Context, path string) ([]byte, error) {
+	res, err := d.api.CopyFromContainer(ctx, d.ID(), client.CopyFromContainerOptions{SourcePath: path})
+	if cerrdefs.IsNotFound(err) {
+		return nil, fmt.Errorf("%s: %w", path, fs.ErrNotExist)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer res.Content.Close()
+	// The archive holds exactly the one file asked for.
+	tr := tar.NewReader(res.Content)
+	if _, err := tr.Next(); err != nil {
+		return nil, fmt.Errorf("%s: read archive: %w", path, err)
+	}
+	return io.ReadAll(io.LimitReader(tr, maxStateFile))
+}
+
+// maxStateFile bounds what ReadFile takes from a container. A device state is
+// a few kilobytes; an opaque runtime that writes something huge there should
+// not be able to exhaust the herder's memory.
+const maxStateFile = 1 << 20
 
 // Logs follows the container's stdout and stderr until it exits. Not
 // testcontainers' Container.Logs: that returns what was written so far and

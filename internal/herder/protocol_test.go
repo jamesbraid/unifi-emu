@@ -172,7 +172,7 @@ func TestOnlyOneTerminalEventIsEmitted(t *testing.T) {
 	var buf strings.Builder
 	w := NewWriter(&buf)
 	mustStart(t, w)
-	if err := w.Stopped("r", "signal"); err != nil {
+	if err := w.Stopped("r", "signal", nil); err != nil {
 		t.Fatalf("Stopped: %v", err)
 	}
 	if err := w.Failed(FailedEvent{RunID: "r", Phase: PhaseCleanup, Code: CodeCleanupFailed}); err == nil {
@@ -187,7 +187,7 @@ func TestReadyRejectedAfterTerminalEvent(t *testing.T) {
 	var buf strings.Builder
 	w := NewWriter(&buf)
 	mustStart(t, w)
-	if err := w.Stopped("r", "signal"); err != nil {
+	if err := w.Stopped("r", "signal", nil); err != nil {
 		t.Fatalf("Stopped: %v", err)
 	}
 	if err := w.Ready("r", nil); err == nil {
@@ -233,7 +233,7 @@ func TestStoppedEventEncoding(t *testing.T) {
 	var buf strings.Builder
 	w := NewWriter(&buf)
 	mustStart(t, w)
-	if err := w.Stopped("7f8b1ab4", "signal"); err != nil {
+	if err := w.Stopped("7f8b1ab4", "signal", nil); err != nil {
 		t.Fatalf("Stopped: %v", err)
 	}
 	want := `{"protocol":1,"event":"stopped","run_id":"7f8b1ab4","reason":"signal"}` + "\n"

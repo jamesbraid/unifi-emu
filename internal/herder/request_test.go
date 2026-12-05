@@ -79,6 +79,41 @@ func TestDecodeRequestRejectsNonObject(t *testing.T) {
 	assertFailure(t, err, CodeInvalidRequest, PhaseValidate)
 }
 
+func TestRequestStatesDecodesEachDevicesState(t *testing.T) {
+	req, err := decodeRequestString(t, `{"version":1,"devices":[
+	  {"model":"USM8P"},
+	  {"model":"U7PRO","mac":"02:00:00:00:10:01","state":{"authkey":"aa03d5cfcc0d08eaf66e1cb798b07522","adopted":true,"later":1}},
+	  {"model":"UGW3","mac":"02:00:00:00:10:02","state":null}
+	]}`)
+	if err != nil {
+		t.Fatalf("DecodeRequest: %v", err)
+	}
+	states, err := RequestStates(req.Devices)
+	if err != nil {
+		t.Fatalf("RequestStates: %v", err)
+	}
+	if len(states) != 1 || states[1].Key != "aa03d5cfcc0d08eaf66e1cb798b07522" || !states[1].Adopted {
+		t.Fatalf("states = %#v, want only device 1's", states)
+	}
+}
+
+func TestRequestStatesRejects(t *testing.T) {
+	for name, device := range map[string]string{
+		"no mac":        `{"model":"U7PRO","state":{"authkey":"k"}}`,
+		"not an object": `{"model":"U7PRO","mac":"02:00:00:00:10:01","state":"k"}`,
+		"wrong type":    `{"model":"U7PRO","mac":"02:00:00:00:10:01","state":{"adopted":"yes"}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			req, err := decodeRequestString(t, `{"version":1,"devices":[`+device+`]}`)
+			if err != nil {
+				t.Fatalf("DecodeRequest: %v", err)
+			}
+			_, err = RequestStates(req.Devices)
+			assertFailure(t, err, CodeInvalidRequest, PhaseValidate)
+		})
+	}
+}
+
 func assertFailure(t *testing.T, err error, code Code, phase Phase) {
 	t.Helper()
 	if err == nil {

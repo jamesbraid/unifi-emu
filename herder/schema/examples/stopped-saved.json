@@ -1,0 +1,1 @@
+{"protocol":1,"event":"stopped","run_id":"3f9c01ab","reason":"signal","devices":[{"index":1,"model":"U7PRO","mac":"02:aa:bb:cc:dd:ee","serial":"AP0001","name":"ap-under-test","state":{"authkey":"aa03d5cfcc0d08eaf66e1cb798b07522","cfgversion":"a1b2c3d4e5f60718","adopted":true,"use_aes_gcm":true,"inform_url":"http://172.28.0.2:8080/inform"}}]}

@@ -241,6 +241,7 @@ func TestWarnExtraEnv(t *testing.T) {
 		"PATH=/bin",
 		"UNIFI_EMU_INFORM_URL=http://172.18.0.1:8080/inform",
 		"UNIFI_EMU_DEVICES_JSON=[]",
+		"UNIFI_EMU_STATE_DIR=/unifi-emu-state",
 		"UNIFI_EMU_ADOPT_URL=https://172.18.0.1:8443",
 	}, func(f string, a ...any) { lines = append(lines, fmt.Sprintf(f, a...)) })
 	if len(lines) != 1 || !strings.Contains(lines[0], "UNIFI_EMU_ADOPT_URL") {

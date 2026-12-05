@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jamesbraid/unifi-emu/catalog"
+	"github.com/jamesbraid/unifi-emu/inform"
 )
 
 // syntheticImageRepo is the public synthetic image the release pipeline
@@ -66,6 +67,9 @@ type Plan struct {
 	Network   string
 	InformURL string
 	Units     []Unit
+	// States holds the saved state a device starts from, keyed by request
+	// index. A device without one starts fresh.
+	States map[int]inform.SessionState
 }
 
 // PlanInput is everything BuildPlan needs, already validated individually.
@@ -74,6 +78,7 @@ type PlanInput struct {
 	Network        string
 	InformURL      string
 	Devices        []Identity
+	States         map[int]inform.SessionState
 	Runtime        RuntimeConfig
 	SyntheticImage string
 }
@@ -91,7 +96,7 @@ func BuildPlan(in PlanInput) (Plan, error) {
 		}
 	}
 
-	plan := Plan{RunID: in.RunID, Network: in.Network, InformURL: in.InformURL}
+	plan := Plan{RunID: in.RunID, Network: in.Network, InformURL: in.InformURL, States: in.States}
 	var synthetic []Identity
 	syntheticFirst := -1
 	for _, d := range in.Devices {

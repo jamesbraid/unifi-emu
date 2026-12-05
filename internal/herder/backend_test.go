@@ -3,6 +3,7 @@ package herder
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"testing"
 
 	"github.com/testcontainers/testcontainers-go"
@@ -131,5 +132,21 @@ func TestReclaimRunsEvenWhenTheContextIsAlreadyDone(t *testing.T) {
 	}
 	if len(api.removed) != 1 || api.removed[0] != "orphan-2" {
 		t.Fatalf("removed = %#v, want the orphan reclaimed despite the dead context", api.removed)
+	}
+}
+
+// ReadFile unpacks the one-file archive the daemon sends, and turns the
+// daemon's not-found into fs.ErrNotExist, which is how the run tells a device
+// that saved nothing from a read that failed.
+func TestReadFileUnpacksTheArchiveAndMapsNotFound(t *testing.T) {
+	api := &fakeDocker{files: map[string]string{"/unifi-emu-state/020000000001.json": `{"authkey":"k1"}`}}
+	inst := &dockerInstance{container: stubContainer{}, api: api}
+	body, err := inst.ReadFile(context.Background(), "/unifi-emu-state/020000000001.json")
+	if err != nil || string(body) != `{"authkey":"k1"}` {
+		t.Fatalf("ReadFile = %q, %v", body, err)
+	}
+	_, err = inst.ReadFile(context.Background(), "/unifi-emu-state/020000000002.json")
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("ReadFile of a missing file = %v, want fs.ErrNotExist", err)
 	}
 }

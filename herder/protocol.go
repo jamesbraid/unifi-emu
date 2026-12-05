@@ -15,7 +15,10 @@
 // file, which the package's tests keep in step with these types.
 package herder
 
-import "slices"
+import (
+	"encoding/json"
+	"slices"
+)
 
 // ProtocolVersion is the stdout control-protocol version every event carries.
 // Fields may be added within a version; removing one or changing its meaning
@@ -227,6 +230,23 @@ type StoppedEvent struct {
 	Event    string `json:"event"`
 	RunID    string `json:"run_id"`
 	Reason   string `json:"reason"`
+	// Devices carries the state each device's runtime saved, in request
+	// order, for the devices that saved one: every device the controller
+	// adopted or that was started from a state. Hand an entry's State
+	// back as RequestDevice.State, with the same MAC, to bring the device
+	// back adopted. A herder older than this field never sends it. It is a
+	// pointer so StoppedEvent stays comparable, as it was before the field;
+	// Run.Saved hands back the slice.
+	Devices *[]StoppedDevice `json:"devices,omitempty"`
+}
+
+// StoppedDevice is a stopped-event entry: a device's identity and the state
+// its runtime saved before its container was removed.
+type StoppedDevice struct {
+	Identity
+	// State is an inform.SessionState as JSON. It holds the device's
+	// inform key, so keep it as you would a credential.
+	State json.RawMessage `json:"state"`
 }
 
 // Request is the one JSON document the herder reads from --devices.
@@ -245,4 +265,11 @@ type RequestDevice struct {
 	MAC    string `json:"mac,omitempty"`
 	Serial string `json:"serial,omitempty"`
 	Name   string `json:"name,omitempty"`
+	// State is a saved inform.SessionState as JSON, usually a
+	// StoppedDevice's from an earlier run, that the device resumes from:
+	// it informs with the saved key instead of starting pending. It needs
+	// MAC, because the controller knows the device by its MAC. A herder
+	// older than this field rejects the request. It is a pointer so
+	// RequestDevice stays comparable, as it was before the field.
+	State *json.RawMessage `json:"state,omitempty"`
 }

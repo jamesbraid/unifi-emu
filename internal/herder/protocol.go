@@ -79,6 +79,10 @@ type ReadyDevice = wire.ReadyDevice
 // only the fields that describe the run.
 type FailedEvent = wire.FailedEvent
 
+// StoppedDevice is a stopped-event entry: an identity plus the state the
+// device's runtime saved.
+type StoppedDevice = wire.StoppedDevice
+
 // ErrBrokenStdout reports that the control stream can no longer be written.
 // It has no failure code: a broken stdout cannot carry a failed event, so the
 // herder diagnoses it on stderr and exits 1.
@@ -184,16 +188,19 @@ func (w *Writer) Failed(ev FailedEvent) error {
 }
 
 // Stopped emits the terminal clean-stop event. It means a caller-requested
-// signal was handled and cleanup succeeded.
-func (w *Writer) Stopped(runID, reason string) error {
+// signal was handled and cleanup succeeded. saved is the state each device
+// left behind, in request order, and may be empty.
+func (w *Writer) Stopped(runID, reason string, saved []StoppedDevice) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if err := w.beforeTerminal(); err != nil {
 		return err
 	}
-	if err := w.emit(wire.StoppedEvent{
-		Protocol: ProtocolVersion, Event: wire.EventStopped, RunID: runID, Reason: reason,
-	}); err != nil {
+	ev := wire.StoppedEvent{Protocol: ProtocolVersion, Event: wire.EventStopped, RunID: runID, Reason: reason}
+	if len(saved) > 0 {
+		ev.Devices = &saved
+	}
+	if err := w.emit(ev); err != nil {
 		return err
 	}
 	w.terminal = true

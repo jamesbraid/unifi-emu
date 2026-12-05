@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"strings"
 	"sync"
@@ -25,10 +26,34 @@ type fakeInstance struct {
 	terminateWith time.Duration
 	terminateHold time.Duration
 	logs          string
-	mu            sync.Mutex
+	// files answers ReadFile by path; stopErr fails Stop. stoppedFirst
+	// records whether Stop came before Terminate.
+	files        map[string]string
+	stopErr      error
+	stopped      bool
+	stoppedFirst bool
+	mu           sync.Mutex
 }
 
 func (f *fakeInstance) ID() string { return f.id }
+
+func (f *fakeInstance) Stop(context.Context, time.Duration) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.stopped = true
+	f.stoppedFirst = !f.terminated
+	return f.stopErr
+}
+
+func (f *fakeInstance) ReadFile(_ context.Context, path string) ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	body, ok := f.files[path]
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", path, fs.ErrNotExist)
+	}
+	return []byte(body), nil
+}
 
 func (f *fakeInstance) Terminate(ctx context.Context, stopTimeout time.Duration) error {
 	if f.terminateHold > 0 {
@@ -70,6 +95,8 @@ type fakeBackend struct {
 	launched     []Unit
 	instances    []*fakeInstance
 	terminateErr error
+	// files is what every container's filesystem holds, by path.
+	files map[string]string
 
 	// states answers Inspect. stateFn wins when set; it sees the poll count
 	// so a test can change behaviour after ready.
@@ -106,7 +133,7 @@ func (b *fakeBackend) Launch(_ context.Context, _ Plan, unit Unit) (Instance, er
 	if err, ok := b.launchErrs[key]; ok {
 		return nil, err
 	}
-	inst := &fakeInstance{id: "c" + key, unit: unit, terminateErr: b.terminateErr}
+	inst := &fakeInstance{id: "c" + key, unit: unit, terminateErr: b.terminateErr, files: b.files}
 	b.instances = append(b.instances, inst)
 	return inst, nil
 }
@@ -365,6 +392,111 @@ func TestRunHappyPathEmitsStartedReadyStopped(t *testing.T) {
 	}
 	if got.events[2]["reason"] != "signal" {
 		t.Fatalf("stopped reason = %v, want signal", got.events[2]["reason"])
+	}
+}
+
+// A clean stop stops each container, reads back the state file each device
+// wrote, and reports them on the stopped event before removing anything. A
+// device with no file is left out, and so is one whose file does not decode.
+func TestStoppedCarriesTheStatesDevicesSaved(t *testing.T) {
+	h := newHarness(t)
+	h.request = `{"version":1,"devices":[{"model":"USM8P","mac":"02:00:00:00:00:01"},` +
+		`{"model":"UGW3","mac":"02:00:00:00:00:02"},{"model":"U7PRO","mac":"02:00:00:00:00:03"}]}`
+	h.backend.files = map[string]string{
+		"/unifi-emu-state/020000000001.json": `{"authkey":"k1","cfgversion":"3","adopted":true,"later":1}`,
+		"/unifi-emu-state/020000000003.json": `{"authkey":`,
+	}
+	h.signalAfterReady(syscall.SIGTERM)
+	got := h.run(t)
+	if got.exit != 0 {
+		t.Fatalf("exit = %d, want 0 (%s)", got.exit, got.stderr)
+	}
+	stopped := got.terminal(t)
+	devices, _ := stopped["devices"].([]any)
+	if len(devices) != 1 {
+		t.Fatalf("stopped devices = %#v, want only device 0", stopped["devices"])
+	}
+	d := devices[0].(map[string]any)
+	if d["index"] != float64(0) || d["mac"] != "02:00:00:00:00:01" {
+		t.Fatalf("stopped device = %#v", d)
+	}
+	state := d["state"].(map[string]any)
+	if state["authkey"] != "k1" || state["adopted"] != true || state["cfgversion"] != "3" {
+		t.Fatalf("state = %#v", state)
+	}
+	if _, ok := state["later"]; ok {
+		t.Fatalf("state = %#v, want only SessionState's fields", state)
+	}
+	if !strings.Contains(got.stderr, "device 2 saved a state that does not decode") {
+		t.Fatalf("stderr does not explain the dropped state:\n%s", got.stderr)
+	}
+	for _, inst := range h.backend.instances {
+		if !inst.stoppedFirst || !inst.wasTerminated() {
+			t.Fatalf("instance %s: stopped before terminate = %v, terminated = %v",
+				inst.id, inst.stoppedFirst, inst.wasTerminated())
+		}
+	}
+}
+
+// A device that saved nothing leaves the event exactly as before: no devices
+// key at all.
+func TestStoppedOmitsDevicesWhenNoneSaved(t *testing.T) {
+	h := newHarness(t)
+	h.signalAfterReady(syscall.SIGTERM)
+	got := h.run(t)
+	if _, ok := got.terminal(t)["devices"]; ok {
+		t.Fatalf("stopped = %#v, want no devices key", got.terminal(t))
+	}
+}
+
+// A container that cannot be stopped costs its states, not the clean stop.
+func TestStoppedSurvivesAStopFailure(t *testing.T) {
+	h := newHarness(t)
+	h.request = `{"version":1,"devices":[{"model":"USM8P","mac":"02:00:00:00:00:01"}]}`
+	h.backend.files = map[string]string{"/unifi-emu-state/020000000001.json": `{"authkey":"k1"}`}
+	h.backend.onWait = func() {
+		h.backend.mu.Lock()
+		defer h.backend.mu.Unlock()
+		for _, inst := range h.backend.instances {
+			inst.mu.Lock()
+			inst.stopErr = errors.New("daemon refused the stop")
+			inst.mu.Unlock()
+		}
+	}
+	h.signalAfterReady(syscall.SIGTERM)
+	got := h.run(t)
+	if got.exit != 0 || got.terminal(t)["event"] != "stopped" {
+		t.Fatalf("exit %d, terminal %#v; want a clean stop", got.exit, got.terminal(t))
+	}
+	if _, ok := got.terminal(t)["devices"]; ok {
+		t.Fatalf("stopped = %#v, want no devices", got.terminal(t))
+	}
+	if !strings.Contains(got.stderr, "daemon refused the stop") {
+		t.Fatalf("stderr does not explain the missing states:\n%s", got.stderr)
+	}
+}
+
+// A failed run reports no states and never stops a container to read one:
+// cleanup goes straight to removal.
+func TestFailedRunReadsNoStates(t *testing.T) {
+	h := newHarness(t)
+	h.request = `{"version":1,"devices":[{"model":"USM8P","mac":"02:00:00:00:00:01"}]}`
+	h.backend.files = map[string]string{"/unifi-emu-state/020000000001.json": `{"authkey":"k1"}`}
+	h.backend.stateFn = func(_ string, poll int) (ContainerState, error) {
+		s := healthyOn("net", "172.28.0.4")
+		if poll >= 2 {
+			s.Running = false
+		}
+		return s, nil
+	}
+	got := h.run(t)
+	if got.terminal(t)["event"] != "failed" {
+		t.Fatalf("terminal = %#v, want failed", got.terminal(t))
+	}
+	for _, inst := range h.backend.instances {
+		if inst.stopped {
+			t.Fatalf("instance %s was stopped to read states on a failed run", inst.id)
+		}
 	}
 }
 

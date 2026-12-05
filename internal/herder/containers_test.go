@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jamesbraid/unifi-emu/inform"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/network"
 )
@@ -42,6 +43,44 @@ func TestSyntheticRequestCarriesEveryUnmappedDeviceInRequestOrder(t *testing.T) 
 	}
 }
 
+// A device's saved state rides in its UNIFI_EMU_DEVICES_JSON entry, and only
+// in its own; a device without one keeps the four-key entry.
+func TestRequestCarriesASavedStateOnlyForItsDevice(t *testing.T) {
+	st := inform.SessionState{Key: "aa03d5cfcc0d08eaf66e1cb798b07522", CfgVersion: "5", Adopted: true}
+	plan, err := BuildPlan(PlanInput{
+		RunID: "run1", Network: "net", InformURL: "http://172.28.0.2:8080/inform",
+		Devices: ids("USM8P", "UGW3"), States: map[int]inform.SessionState{1: st},
+		SyntheticImage: "public/emu:1.0.0",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(plan.States, map[int]inform.SessionState{1: st}) {
+		t.Fatalf("plan states = %#v", plan.States)
+	}
+	req := buildContainerRequest(plan, plan.Units[0])
+	if got := req.Env["UNIFI_EMU_STATE_DIR"]; got != "/unifi-emu-state" {
+		t.Fatalf("UNIFI_EMU_STATE_DIR = %q, want /unifi-emu-state", got)
+	}
+	var devices []map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(req.Env["UNIFI_EMU_DEVICES_JSON"]), &devices); err != nil {
+		t.Fatalf("decode devices JSON: %v", err)
+	}
+	if _, ok := devices[0]["state"]; ok || len(devices[0]) != 4 {
+		t.Fatalf("device 0 payload = %s, want the four identity keys and no state", devices[0])
+	}
+	var got inform.SessionState
+	if err := json.Unmarshal(devices[1]["state"], &got); err != nil || !reflect.DeepEqual(got, st) {
+		t.Fatalf("device 1 state = %s (%v), want %+v", devices[1]["state"], err, st)
+	}
+}
+
+func TestContainerStatePathMatchesTheEmulatorsName(t *testing.T) {
+	if got := containerStatePath("02:27:22:1e:00:11"); got != "/unifi-emu-state/0227221e0011.json" {
+		t.Fatalf("containerStatePath = %q", got)
+	}
+}
+
 func TestOpaqueRequestCarriesExactlyOneDevice(t *testing.T) {
 	plan := buildPlan(t, ids("UXGENT"), mappedConfig("UXGENT"), "")
 	req := buildContainerRequest(plan, plan.Units[0])
@@ -54,13 +93,13 @@ func TestOpaqueRequestCarriesExactlyOneDevice(t *testing.T) {
 	}
 }
 
-// The container contract is exactly two herder-defined variables. Anything
+// The container contract is exactly three herder-defined variables. Anything
 // else -- a runtime name, an image reference, operator environment -- would
 // widen the surface an opaque runtime may depend on.
-func TestRequestPassesOnlyTheTwoContractVariables(t *testing.T) {
+func TestRequestPassesOnlyTheContractVariables(t *testing.T) {
 	plan := buildPlan(t, ids("UXGENT"), mappedConfig("UXGENT"), "")
 	req := buildContainerRequest(plan, plan.Units[0])
-	want := []string{"UNIFI_EMU_DEVICES_JSON", "UNIFI_EMU_INFORM_URL"}
+	want := []string{"UNIFI_EMU_DEVICES_JSON", "UNIFI_EMU_INFORM_URL", "UNIFI_EMU_STATE_DIR"}
 	got := make([]string, 0, len(req.Env))
 	for k := range req.Env {
 		got = append(got, k)

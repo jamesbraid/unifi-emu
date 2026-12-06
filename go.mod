@@ -1,6 +1,6 @@
 module github.com/jamesbraid/unifi-emu
 
-go 1.26.0
+go 1.27.4
 
 // v0.5.2 was tagged but never released: the tag tripped the install-herder
 // version guard, so no binaries and no ghcr.io/jamesbraid/unifi-emu:0.5.2

@@ -43,7 +43,7 @@ firmware upgrade by faking the reboot.
 ```sh
 go test ./...                                  # unit tests, no runtime needed
 
-docker build -t unifi-emu:dev .
+docker build -f Containerfile -t unifi-emu:dev .
 docker run --rm unifi-emu:dev -inform http://CONTROLLER:8080/inform
 ```
 

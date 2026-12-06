@@ -103,7 +103,7 @@ func buildEmulatorImageOnce(t *testing.T) string {
 	request := testcontainers.ContainerRequest{
 		FromDockerfile: testcontainers.FromDockerfile{
 			Context:    ".",
-			Dockerfile: "Dockerfile",
+			Dockerfile: "Containerfile",
 			Repo:       "unifi-emu-itest",
 			Tag:        tag,
 			BuildArgs:  emulatorBuildArgs(runtime.GOARCH),

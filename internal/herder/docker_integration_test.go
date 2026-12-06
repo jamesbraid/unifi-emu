@@ -82,9 +82,9 @@ func newDockerITest(t *testing.T) *dockerITest {
 
 	it := &dockerITest{t: t, ctx: ctx, api: api}
 	it.synthetic = requireImage(t, syntheticImageEnv,
-		"build the repository Dockerfile and set it to the tag")
+		"build the repository Containerfile and set it to the tag")
 	it.fixture = requireImage(t, fixtureImageEnv,
-		"build internal/herder/testdata/runtime-fixture/Dockerfile and set it to the tag")
+		"build internal/herder/testdata/runtime-fixture/Containerfile and set it to the tag")
 
 	net, err := tcnetwork.New(ctx)
 	if err != nil {

@@ -135,7 +135,7 @@ func baseEmulatorRequest(networkName string, images itestImages, informURL strin
 	if images.emulator == "" {
 		request.FromDockerfile = testcontainers.FromDockerfile{
 			Context:    ".",
-			Dockerfile: "Dockerfile",
+			Dockerfile: "Containerfile",
 			Repo:       "unifi-emu-itest",
 			Tag:        strings.ReplaceAll(networkName, "_", "-"),
 			BuildArgs:  emulatorBuildArgs(runtime.GOARCH),

@@ -1,6 +1,6 @@
 # GoReleaser owns the CLI binaries, archives, checksums and the GitHub
 # Release + changelog. The container image is built separately in
-# .github/workflows/release.yaml from the repo's own Dockerfile, so the
+# .github/workflows/release.yaml from the repo's own Containerfile, so the
 # published image stays byte-for-byte what scripts/itest.sh docker tests.
 version: 2
 project_name: unifi-emu

@@ -3,7 +3,7 @@
 # it is never pushed and never tagged after anything it stands in for.
 #
 # Build from the repository root, which is where the module's go.mod lives:
-#   docker build -f internal/herder/testdata/runtime-fixture/Dockerfile -t <local-tag> .
+#   docker build -f internal/herder/testdata/runtime-fixture/Containerfile -t <local-tag> .
 #
 # Only go.mod/go.sum and this directory are copied: the fixture imports the
 # standard library alone, so nothing else in the tree can break its build or

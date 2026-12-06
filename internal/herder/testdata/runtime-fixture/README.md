@@ -29,7 +29,7 @@ The build context is the repository root, because the module's `go.mod`
 lives there. The package imports the standard library only.
 
 ```
-docker build -f internal/herder/testdata/runtime-fixture/Dockerfile -t <local-tag> .
+docker build -f internal/herder/testdata/runtime-fixture/Containerfile -t <local-tag> .
 ```
 
 The tag is the caller's business; the herder's tests build and remove it.

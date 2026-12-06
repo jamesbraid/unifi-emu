@@ -151,7 +151,7 @@ func TestDiscoverDockerHostFindsColima(t *testing.T) {
 	}
 }
 
-func TestEmulatorBuildArgsProvideDockerfilePlatforms(t *testing.T) {
+func TestEmulatorBuildArgsProvideContainerfilePlatforms(t *testing.T) {
 	args := emulatorBuildArgs("arm64")
 	want := map[string]string{
 		"BUILDPLATFORM": "linux/arm64",
@@ -165,15 +165,15 @@ func TestEmulatorBuildArgsProvideDockerfilePlatforms(t *testing.T) {
 	}
 }
 
-func TestDockerfileDeclaresBuildPlatformBeforeFirstFrom(t *testing.T) {
-	body, err := os.ReadFile("Dockerfile")
+func TestContainerfileDeclaresBuildPlatformBeforeFirstFrom(t *testing.T) {
+	body, err := os.ReadFile("Containerfile")
 	if err != nil {
 		t.Fatal(err)
 	}
 	arg := strings.Index(string(body), "ARG BUILDPLATFORM")
 	from := strings.Index(string(body), "FROM --platform=$BUILDPLATFORM")
 	if arg < 0 || from < 0 || arg > from {
-		t.Fatalf("Dockerfile must declare ARG BUILDPLATFORM before its first parameterized FROM")
+		t.Fatalf("Containerfile must declare ARG BUILDPLATFORM before its first parameterized FROM")
 	}
 }
 
@@ -248,7 +248,7 @@ func TestEmulatorContainerRequestBuildsCheckoutByDefault(t *testing.T) {
 	if request.Image != "" {
 		t.Fatalf("image = %q, want source build", request.Image)
 	}
-	if request.Context != "." || request.Dockerfile != "Dockerfile" {
+	if request.Context != "." || request.Dockerfile != "Containerfile" {
 		t.Fatalf("source build = context %q Dockerfile %q", request.Context, request.Dockerfile)
 	}
 	if request.Env["SIM_DEVICES"] == "" {

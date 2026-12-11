@@ -1,6 +1,6 @@
 //go:build integration
 
-package emu_test
+package itest
 
 // What does reporting a real fw_caps actually change?
 //
@@ -24,7 +24,7 @@ package emu_test
 // own logs.
 //
 //	UNIFI_EMU_ITEST_FWCAPS=1 go test -tags integration \
-//	  -run TestClassicAPFirmwareCapsProbeLive -v -count=1 .
+//	  -run TestClassicAPFirmwareCapsProbeLive -v -count=1 ./itest
 
 import (
 	"context"

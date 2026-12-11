@@ -33,6 +33,10 @@
 ARG BUILDPLATFORM
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS build
 WORKDIR /src
+# The CLI is in the root module and needs nothing from the others. Without
+# this, the go.work that COPY brings in makes the build resolve the herder's
+# and the integration tests' module graphs as well as its own.
+ENV GOWORK=off
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .

@@ -1,6 +1,6 @@
 //go:build integration
 
-package emu_test
+package itest
 
 import (
 	"context"

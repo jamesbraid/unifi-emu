@@ -28,10 +28,21 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...
-      - run: go test -tags integration ./... -run '^$'
+          cache-dependency-path: '**/go.sum'
+      # The committed go.work joins the three modules, but ./... still stops
+      # at a module boundary, so each module runs on its own.
+      - name: Build, vet and test each module
+        run: |
+          for mod in . cmd/unifi-emu-herder itest; do
+            echo "::group::${mod}"
+            (cd "${mod}" && go build ./... && go vet ./... && go test ./...)
+            echo "::endgroup::"
+          done
+      - name: Compile the integration tests
+        run: |
+          for mod in . cmd/unifi-emu-herder itest; do
+            (cd "${mod}" && go test -tags integration ./... -run '^$')
+          done
 
   lint:
     runs-on: ubuntu-latest
@@ -40,9 +51,13 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache-dependency-path: '**/go.sum'
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
+          # A bare run lints the root module only. Named through go.work, the
+          # nested modules are linted in the same pass.
+          args: ./... ./cmd/unifi-emu-herder/... ./itest/...
 
   yamllint:
     runs-on: ubuntu-latest
@@ -96,13 +111,13 @@ jobs:
             -t unifi-emu-herder-itest/synthetic:ci .
       - name: Build the public fixture runtime image
         run: |
-          docker build -f internal/herder/testdata/runtime-fixture/Containerfile \
+          docker build -f cmd/unifi-emu-herder/internal/herder/testdata/runtime-fixture/Containerfile \
             -t unifi-emu-herder-itest/fixture:ci .
       - name: Run the herder Docker acceptance suite
         env:
           UNIFI_EMU_HERDER_ITEST_SYNTHETIC_IMAGE: unifi-emu-herder-itest/synthetic:ci
           UNIFI_EMU_HERDER_ITEST_FIXTURE_IMAGE: unifi-emu-herder-itest/fixture:ci
-        run: go test -tags integration -count=1 -timeout 25m -v ./internal/herder/
+        run: go test -tags integration -count=1 -timeout 25m -v ./cmd/unifi-emu-herder/internal/herder/
       - name: Confirm no herder container survived
         if: always()
         run: |
@@ -125,7 +140,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: go test -tags integration -run TestClassic -count=1 -timeout 35m -v .
+      - run: go test -tags integration -run TestClassic -count=1 -timeout 35m -v ./itest
       # The harness captures controller.log, server.log, emulator.log and the
       # device listings into tmp/itest, and those are the only record of why a
       # live adoption failed -- the containers are gone once the job ends.

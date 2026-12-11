@@ -1,6 +1,6 @@
 //go:build integration
 
-package emu_test
+package itest
 
 // The catalog sweep answers a question the gate cannot: of the models the
 // emulator claims to support, which ones does a real controller actually
@@ -102,7 +102,7 @@ func buildEmulatorImageOnce(t *testing.T) string {
 	tag := fmt.Sprintf("sweep-%d", time.Now().UnixNano())
 	request := testcontainers.ContainerRequest{
 		FromDockerfile: testcontainers.FromDockerfile{
-			Context:    ".",
+			Context:    repoRoot,
 			Dockerfile: "Containerfile",
 			Repo:       "unifi-emu-itest",
 			Tag:        tag,

@@ -365,12 +365,15 @@ that is already up, and a cold one can spend most of that starting.
 The live suite uses `testcontainers-go`. Each test creates an isolated network, a
 fresh controller, and an emulator container built from the checkout. Controller
 APIs use random host ports, and inform traffic stays on the container network.
+The tests live in their own module under `itest/`, so Testcontainers stays out
+of the library's dependencies. Run them from the repository root, where
+`go.work` joins that module to the checkout.
 
 ```sh
-go test -tags integration -run TestClassicUGWLive        -v -count=1 .
-go test -tags integration -run TestClassicFleetLive      -v -count=1 .
-go test -tags integration -run TestClassicContainerAdoptLive -v -count=1 .
-go test -tags integration -run TestUOSAPUpgradeLive      -v -count=1 .
+go test -tags integration -run TestClassicUGWLive        -v -count=1 ./itest
+go test -tags integration -run TestClassicFleetLive      -v -count=1 ./itest
+go test -tags integration -run TestClassicContainerAdoptLive -v -count=1 ./itest
+go test -tags integration -run TestUOSAPUpgradeLive      -v -count=1 ./itest
 ```
 
 `UNIFI_EMU_ITEST_EMULATOR_IMAGE` tests a prebuilt emulator instead of building

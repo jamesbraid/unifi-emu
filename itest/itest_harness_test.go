@@ -1,4 +1,4 @@
-package emu_test
+package itest
 
 import (
 	"encoding/json"
@@ -16,6 +16,11 @@ import (
 	emu "oddparts.dev/unifi-emu"
 	"oddparts.dev/unifi-emu/internal/dockerhost"
 )
+
+// repoRoot is the checkout root, relative to this package. The emulator image
+// builds from there, and the evidence directory sits there so a failed run
+// leaves it in the same place whichever package ran it.
+const repoRoot = ".."
 
 const (
 	defaultClassicImage = "ghcr.io/oddparts/unifi-network:sim"
@@ -63,7 +68,7 @@ func evidenceDir(testName string) string {
 			underscore = true
 		}
 	}
-	return filepath.Join("tmp", "itest", strings.Trim(normalized.String(), "_"))
+	return filepath.Join(repoRoot, "tmp", "itest", strings.Trim(normalized.String(), "_"))
 }
 
 // discoverDockerHost finds the daemon the docker CLI would use, then falls
@@ -134,7 +139,7 @@ func baseEmulatorRequest(networkName string, images itestImages, informURL strin
 	}
 	if images.emulator == "" {
 		request.FromDockerfile = testcontainers.FromDockerfile{
-			Context:    ".",
+			Context:    repoRoot,
 			Dockerfile: "Containerfile",
 			Repo:       "unifi-emu-itest",
 			Tag:        strings.ReplaceAll(networkName, "_", "-"),

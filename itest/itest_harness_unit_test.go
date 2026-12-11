@@ -1,4 +1,4 @@
-package emu_test
+package itest
 
 import (
 	"crypto/sha256"
@@ -16,7 +16,7 @@ import (
 
 func TestEvidenceDirUsesSafeTestName(t *testing.T) {
 	got := evidenceDir("TestClassic/Fleet with spaces")
-	want := filepath.Join("tmp", "itest", "testclassic_fleet_with_spaces")
+	want := filepath.Join(repoRoot, "tmp", "itest", "testclassic_fleet_with_spaces")
 	if got != want {
 		t.Fatalf("evidenceDir() = %q, want %q", got, want)
 	}
@@ -166,7 +166,7 @@ func TestEmulatorBuildArgsProvideContainerfilePlatforms(t *testing.T) {
 }
 
 func TestContainerfileDeclaresBuildPlatformBeforeFirstFrom(t *testing.T) {
-	body, err := os.ReadFile("Containerfile")
+	body, err := os.ReadFile(filepath.Join(repoRoot, "Containerfile"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestEmulatorContainerRequestBuildsCheckoutByDefault(t *testing.T) {
 	if request.Image != "" {
 		t.Fatalf("image = %q, want source build", request.Image)
 	}
-	if request.Context != "." || request.Dockerfile != "Containerfile" {
+	if request.Context != repoRoot || request.Dockerfile != "Containerfile" {
 		t.Fatalf("source build = context %q Dockerfile %q", request.Context, request.Dockerfile)
 	}
 	if request.Env["SIM_DEVICES"] == "" {

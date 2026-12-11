@@ -2,18 +2,24 @@ name: release
 
 # Cut a release by pushing a v* tag to Forgejo; the push-mirror replicates
 # the tag to GitHub, which fires this workflow. GoReleaser publishes the
-# GitHub Release + CLI archives; the image job pushes the multi-arch
-# container to GHCR. Auth is the built-in GITHUB_TOKEN (repo and image
-# share the oddparts owner).
+# GitHub Release + CLI archives, both binaries included; the image job pushes
+# the multi-arch container to GHCR. Auth is the built-in GITHUB_TOKEN (repo
+# and image share the oddparts owner).
 #
-# Every job is GitHub-only, because everything this publishes lives on
-# GitHub. The forge fires this workflow too — the tag that starts the whole
-# thing is pushed there — and GITHUB_TOKEN there is a forge token that
+# The herder is a module of its own, and `go install` needs its own tag,
+# cmd/unifi-emu-herder/vX.Y.Z, on a later commit whose go.sum covers the
+# root vX.Y.Z (docs/RELEASING.md). That tag publishes nothing: herder-module
+# only checks that `go install ...@vX.Y.Z` will build the binary the vX.Y.Z
+# release already shipped.
+#
+# The publishing jobs are GitHub-only, because everything they publish lives
+# on GitHub. The forge fires this workflow too — the tag that starts the
+# whole thing is pushed there — and GITHUB_TOKEN there is a forge token that
 # authenticates against neither the GitHub API nor ghcr.io, so without the
 # guard every release tag would publish nothing and report red.
 on:
   push:
-    tags: ['v[0-9]*']
+    tags: ['v[0-9]*', 'cmd/unifi-emu-herder/v[0-9]*']
 
 permissions:
   contents: read
@@ -23,8 +29,12 @@ jobs:
   # VERSION file, so a tag that forgot to bump it would quietly hand callers the
   # previous release's binary under the new tag's name. Both publishing jobs
   # wait on this, because that is a wrong answer rather than a missing one.
+  #
+  # The herder module must require the root release being cut, too: the
+  # herder names its image after its own version, so a herder vX.Y.Z built
+  # against any other unifi-emu would run an image built from different code.
   pinned-version:
-    if: github.server_url == 'https://github.com'
+    if: github.server_url == 'https://github.com' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,6 +45,11 @@ jobs:
           got="$(cat .github/actions/install-herder/VERSION)"
           if [ "${got}" != "${want}" ]; then
             echo "::error::install-herder VERSION says ${got}, but this tag is ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+          if ! grep -Eq "^[[:space:]]*(require[[:space:]]+)?oddparts\.dev/unifi-emu v${want//./\\.}\$" \
+            cmd/unifi-emu-herder/go.mod; then
+            echo "::error::cmd/unifi-emu-herder/go.mod does not require oddparts.dev/unifi-emu ${GITHUB_REF_NAME}"
             exit 1
           fi
 
@@ -51,12 +66,69 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache-dependency-path: '**/go.sum'
+      # GoReleaser takes the nearest tag as the previous release, and that
+      # can be a cmd/unifi-emu-herder/ tag, which sits a commit or two after
+      # the root tag it belongs to. Name the previous root tag instead.
+      - id: previous
+        shell: bash
+        run: |
+          set -euo pipefail
+          prev="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          echo "tag=${prev}" >> "${GITHUB_OUTPUT}"
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: '~> v2'
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+          GORELEASER_PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}
+
+  # A herder module tag only makes `go install` work, so prove that it will,
+  # and that what it builds is what the root release shipped: the version
+  # matches VERSION, the module requires that same root release, its tree is
+  # the root tag's apart from go.sum, and it builds outside the workspace with
+  # the go.sum it has, which is exactly what `go install` does.
+  herder-module:
+    if: startsWith(github.ref_name, 'cmd/unifi-emu-herder/v')
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: '**/go.sum'
+      - shell: bash
+        env:
+          GOWORK: 'off'
+          GOFLAGS: -mod=readonly
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#cmd/unifi-emu-herder/}"
+          got="v$(cat .github/actions/install-herder/VERSION)"
+          if [ "${got}" != "${version}" ]; then
+            echo "::error::install-herder VERSION says ${got}, but this tag is ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+          cd cmd/unifi-emu-herder
+          required="$(go list -m -f '{{.Version}}' oddparts.dev/unifi-emu)"
+          if [ "${required}" != "${version}" ]; then
+            echo "::error::the herder module requires oddparts.dev/unifi-emu ${required}, not ${version}"
+            exit 1
+          fi
+          if go mod edit -json | grep -q '"Replace"'; then
+            echo "::error::go install refuses a module with replace directives"
+            exit 1
+          fi
+          if ! git diff --quiet "${version}" HEAD -- . ':(exclude)go.sum'; then
+            echo "::error::the herder module changed since ${version} in more than go.sum:"
+            git diff --stat "${version}" HEAD -- . ':(exclude)go.sum'
+            exit 1
+          fi
+          go build ./...
 
   image:
     needs: pinned-version

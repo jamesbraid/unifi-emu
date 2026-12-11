@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/unifi-emu/internal/herder"
+	"oddparts.dev/unifi-emu/cmd/unifi-emu-herder/internal/herder"
 )
 
 // stubBackend answers every daemon call successfully and never creates

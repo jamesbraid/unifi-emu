@@ -6,6 +6,12 @@
 // `docker` works while anything built on Testcontainers reports that Docker
 // is missing. Resolve closes that gap by reading the context the same way the
 // CLI does.
+//
+// The herder and the integration tests both use it, and they are separate
+// modules nested under this one. The internal rule goes by import path, so
+// both may import it from here. The herder builds against the unifi-emu
+// release it requires, which always carries the same version number, so the
+// two never disagree about this package in a release.
 package dockerhost
 
 import (

@@ -25,11 +25,12 @@ alone. This fixture is the executable statement of that:
 
 ## Building
 
-The build context is the repository root, because the module's `go.mod`
-lives there. The package imports the standard library only.
+Build from the repository root. The package imports the standard library
+only, and the Containerfile copies just this directory and builds it as a
+module of its own.
 
 ```
-docker build -f internal/herder/testdata/runtime-fixture/Containerfile -t <local-tag> .
+docker build -f cmd/unifi-emu-herder/internal/herder/testdata/runtime-fixture/Containerfile -t <local-tag> .
 ```
 
 The tag is the caller's business; the herder's tests build and remove it.
@@ -49,6 +50,7 @@ docker run --rm \
   <local-tag>
 ```
 
-`go test ./internal/herder/testdata/runtime-fixture` covers the decisions —
-decoding, address selection, payload shape, the retry-forever loop and the
-probe — without needing Docker at all.
+`go test ./cmd/unifi-emu-herder/internal/herder/testdata/runtime-fixture`, run
+from the repository root, covers the decisions — decoding, address selection,
+payload shape, the retry-forever loop and the probe — without needing Docker at
+all.

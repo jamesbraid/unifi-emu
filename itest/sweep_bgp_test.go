@@ -1,6 +1,6 @@
 //go:build integration
 
-package emu_test
+package itest
 
 // The BGP probe measures what the catalog only claims. Which models have the
 // UDAPI routing capability comes from Ubiquiti's published support matrix
@@ -15,7 +15,7 @@ package emu_test
 //
 //	UNIFI_EMU_ITEST_SWEEP=1 \
 //	UNIFI_EMU_ITEST_SWEEP_MODELS=UXGENT,UXG,UXGB,UXGA6AA,UXGPRO,UGW3,UGW4,UGWXG \
-//	go test -tags integration -run TestClassicCatalogAdoptionSweepLive -v -count=1 .
+//	go test -tags integration -run TestClassicCatalogAdoptionSweepLive -v -count=1 ./itest
 
 import (
 	"context"

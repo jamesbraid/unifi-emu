@@ -7,10 +7,15 @@ project_name: unifi-emu
 
 before:
   hooks:
+    # The root module only. The herder module requires the unifi-emu release
+    # being cut right now, which the module proxy cannot serve yet, so tidying
+    # it here would fail; its go.sum catches up in the second release step
+    # (docs/RELEASING.md).
     - go mod tidy
 
 builds:
   - id: unifi-emu
+    dir: .
     main: ./cmd/unifi-emu
     binary: unifi-emu
     env:
@@ -31,8 +36,13 @@ builds:
   # one that names no published image. A build from a working tree has no
   # default and requires --synthetic-image. No path falls back to a floating
   # tag.
+  #
+  # The herder is its own module. Its go.mod requires the unifi-emu version
+  # being released, which no proxy has yet, so it builds through the committed
+  # go.work against the root module in this same checkout.
   - id: unifi-emu-herder
-    main: ./cmd/unifi-emu-herder
+    dir: cmd/unifi-emu-herder
+    main: .
     binary: unifi-emu-herder
     env:
       - CGO_ENABLED=0

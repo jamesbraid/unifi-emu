@@ -13,6 +13,13 @@ published as `github.com/jamesbraid/unifi-emu`, and stay there. 0.6.2 marks
 that path deprecated, so the go command points its importers here. 0.7.0
 changes no package's API, so moving is a matter of changing import paths.
 
+The herder is a module of its own, `oddparts.dev/unifi-emu/cmd/unifi-emu-herder`,
+so importing the library no longer pulls the Docker client and Testcontainers
+into your module graph. It is versioned in step with the library: herder
+vX.Y.Z requires unifi-emu vX.Y.Z, and
+`go install oddparts.dev/unifi-emu/cmd/unifi-emu-herder@vX.Y.Z` works as
+before. Its go.mod is not an API.
+
 ## Versioning
 
 Releases are pre-1.0 semver.
@@ -352,8 +359,8 @@ validating a newer herder's events. Treat a code you don't know as a failure.
 - Anything on stderr, including device logs.
 
 Nothing compares the herder protocol with the last release automatically. The
-tests in `internal/herder` and `cmd/unifi-emu-herder` pin the event shapes, the
-code/phase/exit matrix, the request rules and the flag defaults, and the tests
+tests in `cmd/unifi-emu-herder` and its `internal/herder` pin the event shapes,
+the code/phase/exit matrix, the request rules and the flag defaults, and the tests
 in `herder` pin the client against a scripted stand-in herder, and the schemas
 against the Go types, the code matrix and their examples. A change that
 needs one of those tests rewritten is a candidate for a minor bump.

@@ -87,6 +87,8 @@ permanently disconnected. The whole point is real, connected, adoptable devices.
   version.
 - [Design](docs/DESIGN.md) — architecture, and how it plugs into go-unifi and the
   Terraform provider.
+- [Releasing](docs/RELEASING.md) — cutting a release of the library, the
+  herder and the image.
 
 ## License
 

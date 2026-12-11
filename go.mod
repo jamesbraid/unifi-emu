@@ -1,3 +1,4 @@
+// Deprecated: unifi-emu moved to oddparts.dev/unifi-emu.
 module github.com/jamesbraid/unifi-emu
 
 go 1.27.4

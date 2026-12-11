@@ -6,6 +6,13 @@ the integration suite. For what unifi-emu is and why, see the
 
 ## Installing
 
+The project is moving. 0.6.2 is the last release under
+`github.com/jamesbraid/unifi-emu` and `ghcr.io/jamesbraid/unifi-emu`. From
+0.7.0, swap in `oddparts.dev/unifi-emu` for the module,
+`ghcr.io/oddparts/unifi-emu` for the image and
+`oddparts/unifi-emu/.github/actions/install-herder` for the action. The
+commands below are for 0.6.x.
+
 The image is on GHCR — multi-arch (`linux/amd64`, `linux/arm64`), scratch, and
 anonymously pullable. The module is on the Go proxy. Image tags drop the `v` that
 module tags carry.
@@ -21,7 +28,7 @@ toolchain and checksums the release archive before unpacking it. Pin it to a
 release tag:
 
 ```yaml
-- uses: jamesbraid/unifi-emu/.github/actions/install-herder@v0.5.2
+- uses: jamesbraid/unifi-emu/.github/actions/install-herder@v0.6.2
 ```
 
 The herder runs the image built from its own release tag, so the herder and the

@@ -4,7 +4,7 @@
 // repositories consume the process, and this package stays internal.
 //
 // The wire types are the exception. They live in the public
-// github.com/jamesbraid/unifi-emu/herder package, which also holds the Go
+// oddparts.dev/unifi-emu/herder package, which also holds the Go
 // client harnesses run the process with, and are aliased here so the herder
 // encodes exactly what its clients decode. A field changed there changes
 // here too, or the build fails.
@@ -17,7 +17,7 @@ import (
 	"io"
 	"sync"
 
-	wire "github.com/jamesbraid/unifi-emu/herder"
+	wire "oddparts.dev/unifi-emu/herder"
 )
 
 // ProtocolVersion is the stdout control-protocol version every event carries.

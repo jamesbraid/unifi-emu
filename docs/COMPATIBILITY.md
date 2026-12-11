@@ -6,6 +6,13 @@ go-unifi and terraform-provider-unifi run `unifi-emu-herder` and read its
 output, and Go harnesses can do that through the `herder` package. This page
 says what those callers can rely on and what counts as breaking them.
 
+## Module path
+
+The module is `oddparts.dev/unifi-emu` from 0.7.0. Releases up to 0.6.2 were
+published as `github.com/jamesbraid/unifi-emu`, and stay there. 0.6.2 marks
+that path deprecated, so the go command points its importers here. 0.7.0
+changes no package's API, so moving is a matter of changing import paths.
+
 ## Versioning
 
 Releases are pre-1.0 semver.
@@ -136,7 +143,7 @@ Not breaking:
 
 ## The `informtest` package
 
-`github.com/jamesbraid/unifi-emu/informtest` is a fake controller for testing
+`oddparts.dev/unifi-emu/informtest` is a fake controller for testing
 inform clients in-process. It imports only `inform` and the standard library.
 
 It is **not** a stable surface yet. Any release may rename, remove or change
@@ -157,7 +164,7 @@ whatever `inform.Decode` accepts, and it encrypts replies with
 
 ## The `herder` package
 
-`github.com/jamesbraid/unifi-emu/herder` holds the protocol's wire types and a
+`oddparts.dev/unifi-emu/herder` holds the protocol's wire types and a
 client that runs the herder process. The herder itself encodes its events with
 these types, so the package and the process cannot drift apart. It imports only
 the standard library.
@@ -234,8 +241,9 @@ Command line:
   (default `30s`) and `--version`, with their current meanings.
 - `UNIFI_EMU_RUNTIME_CONFIG` and `/etc/unifi-emu-herder/runtimes.json` as the
   runtime-config fallbacks, in that order.
-- A release herder `vX.Y.Z` runs `ghcr.io/jamesbraid/unifi-emu:X.Y.Z` unless
-  `--synthetic-image` says otherwise.
+- A release herder `vX.Y.Z` runs the synthetic image from the same release
+  unless `--synthetic-image` says otherwise: `ghcr.io/oddparts/unifi-emu:X.Y.Z`
+  from 0.7.0, and `ghcr.io/jamesbraid/unifi-emu:X.Y.Z` for 0.6.x and earlier.
 
 The `--devices` request is one JSON document:
 
@@ -317,6 +325,8 @@ validating a newer herder's events. Treat a code you don't know as a failure.
 ### Breaking
 
 - Removing or renaming a flag, or changing a flag's meaning or default.
+- Changing which image a release herder runs by default. 0.7.0 moved it from
+  `ghcr.io/jamesbraid/unifi-emu` to `ghcr.io/oddparts/unifi-emu`.
 - Rejecting a request, inform URL or model that the previous release accepted.
   The 12-byte serial cap in 0.6.0 was this kind of change.
 - Removing a model from the synthetic profiles.

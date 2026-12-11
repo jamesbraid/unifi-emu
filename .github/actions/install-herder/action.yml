@@ -61,7 +61,7 @@ runs:
         dir="${INPUT_INSTALL_DIR:-${RUNNER_TEMP}/unifi-emu-herder}"
         mkdir -p "${dir}"
 
-        base="https://github.com/jamesbraid/unifi-emu/releases/download/v${version}"
+        base="https://github.com/oddparts/unifi-emu/releases/download/v${version}"
         archive="unifi-emu-herder_${version}_${os}_${arch}.tar.gz"
         tmp="$(mktemp -d)"
         trap 'rm -rf "${tmp}"' EXIT

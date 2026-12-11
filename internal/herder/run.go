@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	wire "github.com/jamesbraid/unifi-emu/herder"
-	"github.com/jamesbraid/unifi-emu/inform"
+	wire "oddparts.dev/unifi-emu/herder"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // Exit statuses. 2 is reserved for CLI usage errors detected before protocol

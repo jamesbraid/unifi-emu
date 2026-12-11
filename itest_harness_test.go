@@ -10,19 +10,19 @@ import (
 	"testing"
 	"time"
 
-	emu "github.com/jamesbraid/unifi-emu"
-	"github.com/jamesbraid/unifi-emu/internal/dockerhost"
 	"github.com/moby/moby/api/types/container"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
+	emu "oddparts.dev/unifi-emu"
+	"oddparts.dev/unifi-emu/internal/dockerhost"
 )
 
 const (
-	defaultClassicImage = "ghcr.io/jamesbraid/unifi-network:sim"
-	defaultUOSImage     = "ghcr.io/jamesbraid/unifi-os-server:seeded"
+	defaultClassicImage = "ghcr.io/oddparts/unifi-network:sim"
+	defaultUOSImage     = "ghcr.io/oddparts/unifi-os-server:seeded"
 	// Network 11 ships only inside UniFi OS Server 6. Pinned by digest:
 	// the tag slides with each release candidate.
-	defaultNetwork11Image = "ghcr.io/jamesbraid/unifi-os-server:6.0.21-rc-seeded" +
+	defaultNetwork11Image = "ghcr.io/oddparts/unifi-os-server:6.0.21-rc-seeded" +
 		"@sha256:7311cdf67992168d9d5352ec423e9d5fe4306dba1ae1395ea6ff3e5283d07891"
 )
 
@@ -305,10 +305,10 @@ func TestLoadITestImagesUsesDefaults(t *testing.T) {
 	t.Setenv("UNIFI_EMU_ITEST_EMULATOR_IMAGE", "")
 
 	got := loadITestImages()
-	if got.classic != "ghcr.io/jamesbraid/unifi-network:sim" {
+	if got.classic != "ghcr.io/oddparts/unifi-network:sim" {
 		t.Fatalf("classic image = %q", got.classic)
 	}
-	if got.uos != "ghcr.io/jamesbraid/unifi-os-server:seeded" {
+	if got.uos != "ghcr.io/oddparts/unifi-os-server:seeded" {
 		t.Fatalf("UOS image = %q", got.uos)
 	}
 	if !strings.Contains(got.network11, "6.0.21-rc-seeded@sha256:") {

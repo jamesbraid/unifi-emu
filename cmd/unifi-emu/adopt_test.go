@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/internal/adopt"
+	"oddparts.dev/unifi-emu/internal/adopt"
 )
 
 // envMap turns a map into the getenv function the resolvers take, so a test

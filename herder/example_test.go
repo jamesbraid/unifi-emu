@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/jamesbraid/unifi-emu/herder"
+	"oddparts.dev/unifi-emu/herder"
 )
 
 // A harness starts the fleet, waits for it, and stops it at teardown. The

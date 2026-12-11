@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/inform"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/network"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 func TestSyntheticRequestCarriesEveryUnmappedDeviceInRequestOrder(t *testing.T) {

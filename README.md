@@ -8,12 +8,11 @@ Fake UniFi devices that speak the real inform protocol and get adopted by a real
 controller. It gives an integration test a deterministic fleet of APs, switches,
 and gateways — controllable, reproducible, and without any hardware.
 
-> **unifi-emu is moving to `oddparts.dev/unifi-emu`.** 0.6.2 is the last
-> release under `github.com/jamesbraid/unifi-emu`, and the Go command now
-> reports this module path as deprecated. From 0.7.0 the module is
-> `oddparts.dev/unifi-emu`, the image is `ghcr.io/oddparts/unifi-emu` and the
-> herder action is `oddparts/unifi-emu/.github/actions/install-herder`.
-> Published 0.6.x modules and images stay where they are.
+> **unifi-emu moved from `github.com/jamesbraid/unifi-emu`.** From 0.7.0 the
+> module is `oddparts.dev/unifi-emu`, the image is `ghcr.io/oddparts/unifi-emu`
+> and the herder action is `oddparts/unifi-emu/.github/actions/install-herder`.
+> Releases up to 0.6.2 stay published under the old module path and
+> `ghcr.io/jamesbraid/unifi-emu`.
 
 ## Why it exists
 
@@ -64,8 +63,8 @@ full fleet with `-e SIM_DEVICES="$(cat fleet.yaml)"`.
 Pull the image or install the herder:
 
 ```sh
-docker pull ghcr.io/jamesbraid/unifi-emu:latest
-go install github.com/jamesbraid/unifi-emu/cmd/unifi-emu-herder@latest
+docker pull ghcr.io/oddparts/unifi-emu:latest
+go install oddparts.dev/unifi-emu/cmd/unifi-emu-herder@latest
 ```
 
 The [usage guide](docs/USAGE.md) covers self-adoption, keeping adoption across

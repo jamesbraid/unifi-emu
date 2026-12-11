@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // stateFile is the name of a device's state file inside a state directory:

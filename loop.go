@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // State returns the device's current adoption state.

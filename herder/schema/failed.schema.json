@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/failed.schema.json",
+  "$id": "https://oddparts.dev/unifi-emu/herder/schema/failed.schema.json",
   "title": "unifi-emu-herder failed event",
   "description": "The terminal failure event. A run ends with exactly one failed or stopped event. Match on code; message is a fixed summary per code that may be reworded. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored. A later herder may also report a new code, for a failure that had no code before, so code is an open set: the schema checks the phases of the codes it knows and accepts any other. Treat an unknown code as a failure.",
   "type": "object",

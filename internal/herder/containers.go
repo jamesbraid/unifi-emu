@@ -5,10 +5,10 @@ import (
 	"net"
 	"strings"
 
-	"github.com/jamesbraid/unifi-emu/inform"
 	"github.com/moby/moby/api/types/container"
 	networktypes "github.com/moby/moby/api/types/network"
 	"github.com/testcontainers/testcontainers-go"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // Public run labels. They support inspection and ownership checks; they do

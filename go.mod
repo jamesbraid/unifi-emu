@@ -1,19 +1,6 @@
-// Deprecated: unifi-emu moved to oddparts.dev/unifi-emu.
-module github.com/jamesbraid/unifi-emu
+module oddparts.dev/unifi-emu
 
 go 1.27.4
-
-// v0.5.2 was tagged but never released: the tag tripped the install-herder
-// version guard, so no binaries and no ghcr.io/jamesbraid/unifi-emu:0.5.2
-// image were ever published. The module proxy had already cached the tag by
-// then, and a herder built from it resolves its synthetic image to that
-// missing tag. Use v0.5.3.
-retract v0.5.2
-
-// v0.5.4 shipped documentation that was revised right after tagging. The tag
-// is left in place -- the module proxy and checksum database pinned it, so
-// moving it would break `go get @v0.5.4` -- but v0.5.5 supersedes it.
-retract v0.5.4
 
 require (
 	github.com/containerd/errdefs v1.0.0

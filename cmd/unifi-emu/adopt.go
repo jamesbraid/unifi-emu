@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/internal/adopt"
+	"oddparts.dev/unifi-emu/internal/adopt"
 )
 
 // defaultAdoptTimeout bounds the whole adoption run. It is generous on

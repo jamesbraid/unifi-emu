@@ -29,9 +29,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/internal/adopt"
 	"github.com/testcontainers/testcontainers-go"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/internal/adopt"
 )
 
 const (

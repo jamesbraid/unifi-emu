@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/stopped.schema.json",
+  "$id": "https://oddparts.dev/unifi-emu/herder/schema/stopped.schema.json",
   "title": "unifi-emu-herder stopped event",
   "description": "The terminal clean-stop event: a stop was handled and every device container was removed. A run ends with exactly one stopped or failed event. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored.",
   "type": "object",

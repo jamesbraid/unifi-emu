@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/inform"
-	"github.com/jamesbraid/unifi-emu/informtest"
+	"oddparts.dev/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/informtest"
 )
 
 const adoptKey = "aa03d5cfcc0d08eaf66e1cb798b07522"

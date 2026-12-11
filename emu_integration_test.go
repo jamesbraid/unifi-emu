@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	emu "github.com/jamesbraid/unifi-emu"
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/internal/adopt"
+	emu "oddparts.dev/unifi-emu"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/internal/adopt"
 )
 
 func TestClassicUGWLive(t *testing.T) {

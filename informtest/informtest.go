@@ -25,7 +25,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // Reply is one scripted answer to an inform.

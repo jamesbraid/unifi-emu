@@ -40,7 +40,7 @@ builds:
       - -trimpath
     ldflags:
       - -s -w -X main.buildVersion={{ .Version }}
-        -X main.defaultSyntheticImage=ghcr.io/jamesbraid/unifi-emu:{{ .Version }}
+        -X main.defaultSyntheticImage=ghcr.io/oddparts/unifi-emu:{{ .Version }}
     goos: [linux, darwin]
     goarch: [amd64, arm64]
     mod_timestamp: "{{ .CommitTimestamp }}"
@@ -78,7 +78,7 @@ changelog:
 
 release:
   github:
-    owner: jamesbraid
+    owner: oddparts
     name: unifi-emu
   prerelease: auto
   draft: false
@@ -89,25 +89,25 @@ release:
 
     Library:
     ```
-    go get github.com/jamesbraid/unifi-emu@{{ .Tag }}
+    go get oddparts.dev/unifi-emu@{{ .Tag }}
     ```
 
     CLI:
     ```
-    go install github.com/jamesbraid/unifi-emu/cmd/unifi-emu@{{ .Tag }}
+    go install oddparts.dev/unifi-emu/cmd/unifi-emu@{{ .Tag }}
     ```
 
     Herder:
     ```
-    go install github.com/jamesbraid/unifi-emu/cmd/unifi-emu-herder@{{ .Tag }}
+    go install oddparts.dev/unifi-emu/cmd/unifi-emu-herder@{{ .Tag }}
     ```
 
     Herder in GitHub Actions:
     ```
-    - uses: jamesbraid/unifi-emu/.github/actions/install-herder@{{ .Tag }}
+    - uses: oddparts/unifi-emu/.github/actions/install-herder@{{ .Tag }}
     ```
 
     Container image:
     ```
-    docker pull ghcr.io/jamesbraid/unifi-emu:{{ trimprefix .Tag "v" }}
+    docker pull ghcr.io/oddparts/unifi-emu:{{ trimprefix .Tag "v" }}
     ```

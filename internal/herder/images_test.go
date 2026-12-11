@@ -390,7 +390,7 @@ func TestRedactorHidesConfiguredImagesAndRegistries(t *testing.T) {
 
 func TestRedactorLeavesPublicTextAlone(t *testing.T) {
 	r := newRedactor(RuntimeConfig{})
-	const msg = "pull ghcr.io/jamesbraid/unifi-emu:1.0.0 failed"
+	const msg = "pull ghcr.io/oddparts/unifi-emu:1.0.0 failed"
 	if got := r.redact(msg); got != msg {
 		t.Fatalf("redacted public text: %q", got)
 	}

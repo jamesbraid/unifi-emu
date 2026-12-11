@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/request.schema.json",
+  "$id": "https://oddparts.dev/unifi-emu/herder/schema/request.schema.json",
   "title": "unifi-emu-herder device request",
   "description": "The one JSON document unifi-emu-herder reads from --devices. The herder rejects unknown fields, a second document, any version other than 1 and an empty device list. It also checks what a schema cannot: that each model has a synthetic profile, that a MAC is a 6-byte locally administered unicast address, and that MACs, serials and names are unique within the request.",
   "type": "object",

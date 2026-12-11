@@ -6,21 +6,17 @@ the integration suite. For what unifi-emu is and why, see the
 
 ## Installing
 
-The project is moving. 0.6.2 is the last release under
-`github.com/jamesbraid/unifi-emu` and `ghcr.io/jamesbraid/unifi-emu`. From
-0.7.0, swap in `oddparts.dev/unifi-emu` for the module,
-`ghcr.io/oddparts/unifi-emu` for the image and
-`oddparts/unifi-emu/.github/actions/install-herder` for the action. The
-commands below are for 0.6.x.
+unifi-emu moved from `github.com/jamesbraid/unifi-emu` in 0.7.0. Releases
+up to 0.6.2 stay published under that path and `ghcr.io/jamesbraid/unifi-emu`.
 
 The image is on GHCR — multi-arch (`linux/amd64`, `linux/arm64`), scratch, and
 anonymously pullable. The module is on the Go proxy. Image tags drop the `v` that
 module tags carry.
 
 ```sh
-docker pull ghcr.io/jamesbraid/unifi-emu:latest
-go get github.com/jamesbraid/unifi-emu@latest
-go install github.com/jamesbraid/unifi-emu/cmd/unifi-emu-herder@latest
+docker pull ghcr.io/oddparts/unifi-emu:latest
+go get oddparts.dev/unifi-emu@latest
+go install oddparts.dev/unifi-emu/cmd/unifi-emu-herder@latest
 ```
 
 In GitHub Actions, install the herder with the bundled action. It needs no Go
@@ -28,7 +24,7 @@ toolchain and checksums the release archive before unpacking it. Pin it to a
 release tag:
 
 ```yaml
-- uses: jamesbraid/unifi-emu/.github/actions/install-herder@v0.6.2
+- uses: oddparts/unifi-emu/.github/actions/install-herder@v0.7.0
 ```
 
 The herder runs the image built from its own release tag, so the herder and the
@@ -145,7 +141,7 @@ the controller expects. Another Go project can import it on its own, without
 the device runtime:
 
 ```go
-import "github.com/jamesbraid/unifi-emu/catalog"
+import "oddparts.dev/unifi-emu/catalog"
 
 for _, model := range catalog.Models() {
 	p, _ := catalog.Profile(model)

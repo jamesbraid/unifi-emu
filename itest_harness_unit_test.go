@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	emu "github.com/jamesbraid/unifi-emu"
-	"github.com/jamesbraid/unifi-emu/internal/adopt"
+	emu "oddparts.dev/unifi-emu"
+	"oddparts.dev/unifi-emu/internal/adopt"
 )
 
 func TestEvidenceDirUsesSafeTestName(t *testing.T) {

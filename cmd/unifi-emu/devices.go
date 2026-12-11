@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jamesbraid/unifi-emu"
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/inform"
 	"gopkg.in/yaml.v3"
+	"oddparts.dev/unifi-emu"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // singleFlags are the flags that build one device. Combined with a fleet

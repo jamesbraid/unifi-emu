@@ -5,8 +5,8 @@ import (
 	"errors"
 	"io"
 
-	wire "github.com/jamesbraid/unifi-emu/herder"
-	"github.com/jamesbraid/unifi-emu/inform"
+	wire "oddparts.dev/unifi-emu/herder"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // requestVersion is the only device-request version this protocol accepts.

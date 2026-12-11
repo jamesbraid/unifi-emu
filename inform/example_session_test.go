@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // bridgeDesc is a piece of real hardware presenting itself as a UniFi switch:

@@ -1225,7 +1225,7 @@ is rejected before it reaches the wire. A module's locate state comes back as
 gateway to finish provisioning. A controller on Network 10.6.106 has been
 reported to send it to a freshly adopted gateway about once a minute, and to
 keep the device unprovisioned until it is answered — `default` stays true and
-`setup_provision_completed` is never set ([report](https://github.com/jamesbraid/unifi-emu/issues/6#issuecomment-6266565972)).
+`setup_provision_completed` is never set ([report](https://github.com/oddparts/unifi-emu/issues/6#issuecomment-6266565972)).
 The answer goes on the next inform:
 
 ```json

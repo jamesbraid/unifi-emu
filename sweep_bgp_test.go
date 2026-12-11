@@ -24,8 +24,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/catalog/capbits"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/catalog/capbits"
 )
 
 // The three answers a probe can get, recorded in the sweep report.

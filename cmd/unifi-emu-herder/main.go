@@ -30,7 +30,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/internal/herder"
+	"oddparts.dev/unifi-emu/internal/herder"
 )
 
 // buildVersion and defaultSyntheticImage are stamped at release time via

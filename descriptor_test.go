@@ -3,8 +3,8 @@ package emu
 import (
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // modelRegistry is the catalogue as a map, for tests that index or range

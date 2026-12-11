@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/inform"
 	"gopkg.in/yaml.v3"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // DefaultKey is the inform authkey of unadopted devices.

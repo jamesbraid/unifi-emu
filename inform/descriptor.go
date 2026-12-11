@@ -1,6 +1,6 @@
 package inform
 
-import "github.com/jamesbraid/unifi-emu/catalog/capbits"
+import "oddparts.dev/unifi-emu/catalog/capbits"
 
 // Port is one switch/gateway/ethernet port in a model's layout. The JSON tags
 // are the on-the-wire inform names (port_table entries build from them).

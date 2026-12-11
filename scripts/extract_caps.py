@@ -2863,8 +2863,8 @@ def extract(path, ui_tables):
 # ======================================================================
 
 DEFAULT_IMAGES = [
-    "ghcr.io/jamesbraid/unifi-os-server:5.1.21-seeded",
-    "ghcr.io/jamesbraid/unifi-network:sim",
+    "ghcr.io/oddparts/unifi-os-server:5.1.21-seeded",
+    "ghcr.io/oddparts/unifi-network:sim",
 ]
 VERSION_FILE = "/usr/lib/unifi/webapps/ROOT/app-unifi/.version"
 

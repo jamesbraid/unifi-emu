@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/informtest"
+	"oddparts.dev/unifi-emu/informtest"
 )
 
 func waitCtx(t *testing.T, d time.Duration) context.Context {

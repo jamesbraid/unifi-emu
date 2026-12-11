@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu"
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // The compose-sidecar contract (terraform-provider-unifi): SIM_DEVICES is

@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	emu "github.com/jamesbraid/unifi-emu"
-	"github.com/jamesbraid/unifi-emu/internal/adopt"
-	"github.com/jamesbraid/unifi-emu/internal/dockerhost"
 	"github.com/testcontainers/testcontainers-go"
 	tcnetwork "github.com/testcontainers/testcontainers-go/network"
+	emu "oddparts.dev/unifi-emu"
+	"oddparts.dev/unifi-emu/internal/adopt"
+	"oddparts.dev/unifi-emu/internal/dockerhost"
 )
 
 type itestHarness struct {

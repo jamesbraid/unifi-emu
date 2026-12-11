@@ -1,8 +1,8 @@
 package emu
 
 import (
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // PortSpec and RadioSpec are the emulator's public names for the model-shape

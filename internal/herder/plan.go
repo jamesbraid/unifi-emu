@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // syntheticImageRepo is the public synthetic image the release pipeline
 // builds from the same tag as the herder binary.
-const syntheticImageRepo = "ghcr.io/jamesbraid/unifi-emu"
+const syntheticImageRepo = "ghcr.io/oddparts/unifi-emu"
 
 // UnitKind distinguishes the one batched public synthetic container from the
 // standalone opaque runtime containers.

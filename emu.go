@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // Option customizes an Emu fleet.

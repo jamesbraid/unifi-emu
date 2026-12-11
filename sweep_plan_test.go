@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/catalog"
 )
 
 // sweepBatch is one controller boot's worth of models.

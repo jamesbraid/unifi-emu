@@ -22,7 +22,7 @@ import (
 	"io"
 	"sort"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // ModelProfile is the per-model shape the controller expects to see:

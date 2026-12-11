@@ -19,9 +19,9 @@ Not every test target needs the emulator. Decide per target:
 
 | Target | Devices already present? | Device source |
 |---|---|---|
-| Classic Network App `-sim` (e.g. `ghcr.io/jamesbraid/unifi-network:sim`) | Yes — demo devices, deterministic MACs, pending/adoptable | **Adopt a demo device** — no emu |
-| UOS `-sim` (`ghcr.io/jamesbraid/unifi-os-server:sim`) | Yes — demo devices on the Network-App API | Adopt a demo device — no emu |
-| **UOS `-seeded`** (`ghcr.io/jamesbraid/unifi-os-server:seeded`, UOS-native `:443`) | **No** | **unifi-emu** |
+| Classic Network App `-sim` (e.g. `ghcr.io/oddparts/unifi-network:sim`) | Yes — demo devices, deterministic MACs, pending/adoptable | **Adopt a demo device** — no emu |
+| UOS `-sim` (`ghcr.io/oddparts/unifi-os-server:sim`) | Yes — demo devices on the Network-App API | Adopt a demo device — no emu |
+| **UOS `-seeded`** (`ghcr.io/oddparts/unifi-os-server:seeded`, UOS-native `:443`) | **No** | **unifi-emu** |
 | Any target needing specific models / counts / port layouts / connected payloads | Partially | **unifi-emu** for control |
 
 Where demo devices exist, the cheap move is "adopt a demo device by MAC". The
@@ -110,7 +110,7 @@ references below; unit-test round-trip encode/decode before touching a controlle
 
 The only genuinely uncertain part is the per-device-type inform payload
 (gateway `sys_stats`/WAN vs switch `port_table` vs AP `radio_table`/`vap_table`).
-Don't guess: boot `ghcr.io/jamesbraid/unifi-network:sim`, log in `admin`/`admin`,
+Don't guess: boot `ghcr.io/oddparts/unifi-network:sim`, log in `admin`/`admin`,
 `GET /api/s/default/stat/device`, and template the payload fields from those real,
 version-matched device documents. (Hand-author minimal payload structs — don't
 commit Ubiquiti-derived JSON verbatim.)
@@ -146,7 +146,7 @@ under `tmp/itest/<test-name>/` before removing its containers and network.
 
 ### go-unifi (`internal/controllertest`)
 
-The harness exists and defaults to `ghcr.io/jamesbraid/unifi-network:*-sim`
+The harness exists and defaults to `ghcr.io/oddparts/unifi-network:*-sim`
 (classic, `:8443`, `admin`/`admin`), exposing a raw `Session`
 (`GetJSON`/`PostJSON`/…). Integrate in two small PRs:
 
@@ -177,5 +177,5 @@ UOS image (which has no demo devices).
 - Protocol write-up: <https://jrjparks.github.io/unofficial-unifi-guide/protocols/inform.html>
 - Consumers: <https://github.com/ubiquiti-community/go-unifi>,
   <https://github.com/ubiquiti-community/terraform-provider-unifi>
-- Controller test images: `ghcr.io/jamesbraid/unifi-os-server` (`:sim`, `:seeded`),
-  `ghcr.io/jamesbraid/unifi-network` (`:sim`).
+- Controller test images: `ghcr.io/oddparts/unifi-os-server` (`:sim`, `:seeded`),
+  `ghcr.io/oddparts/unifi-network` (`:sim`).

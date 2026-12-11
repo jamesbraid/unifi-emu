@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/catalog"
 )
 
 // The root names stay for callers written before the catalog package

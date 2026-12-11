@@ -181,7 +181,7 @@ func TestPlanDevicesEnumeratesEveryIdentityInRequestOrder(t *testing.T) {
 }
 
 func TestResolveSyntheticImagePrefersTheFlag(t *testing.T) {
-	got, err := ResolveSyntheticImage("local/emu:dev", "ghcr.io/jamesbraid/unifi-emu:1.2.3")
+	got, err := ResolveSyntheticImage("local/emu:dev", "ghcr.io/oddparts/unifi-emu:1.2.3")
 	if err != nil {
 		t.Fatalf("ResolveSyntheticImage: %v", err)
 	}
@@ -191,11 +191,11 @@ func TestResolveSyntheticImagePrefersTheFlag(t *testing.T) {
 }
 
 func TestResolveSyntheticImageUsesTheCompiledDefault(t *testing.T) {
-	got, err := ResolveSyntheticImage("", "ghcr.io/jamesbraid/unifi-emu:1.2.3")
+	got, err := ResolveSyntheticImage("", "ghcr.io/oddparts/unifi-emu:1.2.3")
 	if err != nil {
 		t.Fatalf("ResolveSyntheticImage: %v", err)
 	}
-	if got != "ghcr.io/jamesbraid/unifi-emu:1.2.3" {
+	if got != "ghcr.io/oddparts/unifi-emu:1.2.3" {
 		t.Fatalf("image = %q, want the compiled default", got)
 	}
 }
@@ -224,8 +224,8 @@ func TestDefaultSyntheticImageForVersion(t *testing.T) {
 		version string
 		want    string
 	}{
-		{"go install records the tag", "v0.5.0", "ghcr.io/jamesbraid/unifi-emu:0.5.0"},
-		{"goreleaser passes it without the v", "0.4.2", "ghcr.io/jamesbraid/unifi-emu:0.4.2"},
+		{"go install records the tag", "v0.5.0", "ghcr.io/oddparts/unifi-emu:0.5.0"},
+		{"goreleaser passes it without the v", "0.4.2", "ghcr.io/oddparts/unifi-emu:0.4.2"},
 		{"unstamped development binary", "dev", ""},
 		{"no version at all", "", ""},
 		{"go build with no VCS info", "(devel)", ""},

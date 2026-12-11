@@ -62,7 +62,7 @@ Unit tests pin the payload states and encryption transition:
   and adoption credentials survive
 
 The integration test boots a fresh
-`ghcr.io/jamesbraid/unifi-os-server:seeded` controller, adopts one U7 Pro
+`ghcr.io/oddparts/unifi-os-server:seeded` controller, adopts one U7 Pro
 through the UOS proxy API, accepts the firmware upgrade to
 `8.6.11.18870`, and waits for controller `state=1, adopted=true`. The
 controller document and emulator log are the completion evidence.

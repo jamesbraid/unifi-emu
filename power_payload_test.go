@@ -3,7 +3,7 @@ package emu
 import (
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 // The catalogue's power models exist to be claimed by a caller emulating a PDU

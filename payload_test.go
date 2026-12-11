@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/catalog/capbits"
-	"github.com/jamesbraid/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/catalog/capbits"
+	"oddparts.dev/unifi-emu/inform"
 )
 
 const testInformURL = "http://unifi:8080/inform"

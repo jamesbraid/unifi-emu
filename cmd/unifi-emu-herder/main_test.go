@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/internal/herder"
+	"oddparts.dev/unifi-emu/internal/herder"
 )
 
 // stubBackend answers every daemon call successfully and never creates
@@ -210,7 +210,7 @@ func TestReleaseBuildUsesItsVersionMatchedImage(t *testing.T) {
 // they are set, because goreleaser's `go mod tidy` hook can dirty the tree and
 // leave the recorded version naming no published image.
 func TestResolveBuild(t *testing.T) {
-	const image = "ghcr.io/jamesbraid/unifi-emu:0.5.1"
+	const image = "ghcr.io/oddparts/unifi-emu:0.5.1"
 	for _, tc := range []struct {
 		name                       string
 		ldflagVersion, ldflagImage string

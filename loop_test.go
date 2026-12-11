@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/inform"
-	"github.com/jamesbraid/unifi-emu/informtest"
+	"oddparts.dev/unifi-emu/inform"
+	"oddparts.dev/unifi-emu/informtest"
 )
 
 func ugwSpec() DeviceSpec {

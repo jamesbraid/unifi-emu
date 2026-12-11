@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu/catalog"
+	"oddparts.dev/unifi-emu/catalog"
 )
 
 // adoptableModels is the pool the random-fleet live test draws from. Every

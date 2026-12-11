@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jamesbraid/unifi-emu/herder/schema/ready.schema.json",
+  "$id": "https://oddparts.dev/unifi-emu/herder/schema/ready.schema.json",
   "title": "unifi-emu-herder ready event",
   "description": "Every requested device is healthy. Written at most once, after started and before the terminal event. A later herder may add fields within protocol 1, so unknown fields are allowed and should be ignored.",
   "type": "object",

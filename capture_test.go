@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jamesbraid/unifi-emu/informtest"
+	"oddparts.dev/unifi-emu/informtest"
 )
 
 // captureFile gives d a capture sink writing to a fresh file and returns the

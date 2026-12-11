@@ -37,7 +37,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jamesbraid/unifi-emu"
+	"oddparts.dev/unifi-emu"
 )
 
 // buildVersion is the CLI build version, stamped at release time via

@@ -712,7 +712,7 @@ func bootingLogin(n int, ready http.HandlerFunc) (http.HandlerFunc, func() int) 
 
 // TestClassicLoginRetriesThroughTheBootPlaceholder covers the cold start no
 // status-code rule can catch: a controller that has not finished booting
-// serves an HTML page under HTTP 200, so the retrying go-retryablehttp does
+// serves an HTML page under HTTP 200, so the retrying the client does
 // for 429/5xx never fires and login fails on the first answer with a JSON
 // decode error. That reports a controller which was merely still starting as
 // a failed adoption, and kills a container started alongside its controller.

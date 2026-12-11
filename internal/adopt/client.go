@@ -5,7 +5,8 @@
 // grew from were removed in a53d613 because they had no non-test callers and
 // pulled go-retryablehttp into every importer of package emu. As an internal
 // package the emulator's own CLI can adopt while importers of package emu
-// still cannot reach this code and still do not link its dependencies.
+// still cannot reach this code, and it now does its own retrying (retry.go),
+// so the module carries no HTTP client dependency at all.
 package adopt
 
 import (
@@ -21,12 +22,10 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	retryablehttp "github.com/hashicorp/go-retryablehttp"
 )
 
 // Client drives adoption against either dialect. hc wraps a cookie-jar
-// session in go-retryablehttp so login survives UniFi OS's global login
+// session in a retrier so login survives UniFi OS's global login
 // rate-limiting (429 + 5xx are retried, Retry-After honored). csrf is
 // empty until Login and only meaningful for the UniFiOS dialect.
 type Client struct {
@@ -36,8 +35,8 @@ type Client struct {
 	csrf    *csrfToken
 
 	// waitMin and waitMax bound the backoff Login uses while the controller
-	// is still starting. go-retryablehttp keeps its own copy for the failures
-	// it can see; the boot placeholder is not one of them (see notReady).
+	// is still starting. The retrier keeps its own copy for the failures it
+	// can see; the boot placeholder is not one of them (see notReady).
 	waitMin, waitMax time.Duration
 
 	// OnWaiting, when set, reports each answer from a controller that has
@@ -62,10 +61,10 @@ func newSessionClient() *http.Client {
 }
 
 // Retry backoff bounds, and a retry ceiling that exists only as a
-// runaway backstop. The real deadline is the caller's context:
-// go-retryablehttp stops the moment the request context is done, so a
-// controller that is still booting keeps being retried for exactly as long
-// as the caller allows. A small RetryMax would instead give up early —
+// runaway backstop. The real deadline is the caller's context: the retrier
+// stops the moment the request context is done, so a controller that is
+// still booting keeps being retried for exactly as long as the caller
+// allows. A small retryMax would instead give up early —
 // after roughly two minutes at these bounds — and report a controller that
 // simply had not finished starting as a failed adoption.
 const (
@@ -84,9 +83,9 @@ func New(baseURL string, d Dialect) *Client {
 // context governs the retrying without waiting out real backoff.
 //
 // The cookie-jar session's transport is wrapped in a csrfSniffer (harmless
-// for Classic — it simply never sees a token) and the whole thing in
-// go-retryablehttp; the cookie jar and CSRF sniffing stay on the inner
-// client, which retryablehttp drives per attempt.
+// for Classic — it simply never sees a token) and the whole thing in a
+// retrier; the cookie jar, CSRF sniffing and per-request timeout stay on the
+// inner client, which the retrier drives once per attempt.
 func newClient(baseURL string, d Dialect, waitMin, waitMax time.Duration) *Client {
 	c := &Client{
 		base:    strings.TrimRight(baseURL, "/"),
@@ -98,13 +97,12 @@ func newClient(baseURL string, d Dialect, waitMin, waitMax time.Duration) *Clien
 	inner := newSessionClient()
 	inner.Transport = &csrfSniffer{base: inner.Transport, tok: c.csrf}
 
-	rc := retryablehttp.NewClient()
-	rc.HTTPClient = inner
-	rc.Logger = nil // no log spam
-	rc.RetryWaitMin = waitMin
-	rc.RetryWaitMax = waitMax
-	rc.RetryMax = retryMax
-	c.hc = rc.StandardClient()
+	c.hc = &http.Client{Transport: &retrier{
+		session:     inner,
+		waitMin:     waitMin,
+		waitMax:     waitMax,
+		maxAttempts: retryMax + 1,
+	}}
 	return c
 }
 
@@ -150,7 +148,7 @@ func (e notReady) Error() string { return e.detail }
 // then on.
 //
 // The wait is what makes the emulator usable as a container service started
-// alongside its controller. go-retryablehttp already covers the failures a
+// alongside its controller. The retrier already covers the failures a
 // status code describes (429, 5xx, transport errors), but an early-boot
 // controller serves an HTML placeholder on every path under HTTP 200 — a
 // success by every measure except the body. So the retrying happens here,

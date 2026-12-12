@@ -5,12 +5,8 @@ name: ci
 # opened. On the forge, test, lint and yamllint are the required checks on
 # main; they took over from the retired Woodpecker pipeline.
 #
-# The forge runs two runner tiers and the runs-on label picks between them.
-# ubuntu-latest is advertised only by builders that hand their docker socket
-# to jobs, so anything landing there is a step away from root on the builder;
-# podman-general has no socket. Every job that needs no daemon asks for
-# podman-general and stays off that tier. Jobs that drive docker cannot,
-# so they are GitHub-only and each says why.
+# Standard Linux jobs use ubuntu-latest on both servers (daemonless container
+# runners on the forge). Jobs that drive docker stay GitHub-only and say why.
 on:
   push:
     branches: [main]
@@ -26,7 +22,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -38,7 +34,7 @@ jobs:
       - run: go test -tags integration ./... -run '^$'
 
   lint:
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -49,11 +45,10 @@ jobs:
           version: v2.15.0
 
   yamllint:
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # uv, not pipx: podman-general's image carries neither pipx nor pip, and
-      # this job wanted the docker tier for a linter that needs no daemon.
+      # uvx installs yamllint without relying on system Python packages.
       - run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
           "$HOME/.local/bin/uvx" yamllint .

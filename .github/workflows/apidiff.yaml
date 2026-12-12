@@ -19,7 +19,7 @@ permissions:
 jobs:
   apidiff:
     if: ${{ !contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    runs-on: ubuntu-latest
     steps:
       # The PR head, not the default merge commit, which would count base
       # branch changes made since the branch point as part of this PR.

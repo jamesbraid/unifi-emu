@@ -92,7 +92,7 @@ jobs:
   # the go.sum it has, which is exactly what `go install` does.
   herder-module:
     if: startsWith(github.ref_name, 'cmd/unifi-emu-herder/v')
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'podman-general' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

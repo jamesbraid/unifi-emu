@@ -129,3 +129,5 @@ golang.org/x/text v0.44.0 h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=
 golang.org/x/text v0.44.0/go.mod h1:S4FR1waQ9LbjQTls97SyRjDaUUVkaM+cXwwuG/G+MwY=
 gotest.tools/v3 v3.5.2 h1:7koQfIKdy+I8UTetycgUqXWSDwpgv193Ka+qRsmBY8Q=
 gotest.tools/v3 v3.5.2/go.mod h1:LtdLGcnqToBH83WByAAi/wiwSFCArdFIUV/xxN4pcjA=
+oddparts.dev/unifi-emu v0.7.0 h1:0ss0Ci5ma33mGaAdePhGwSr4+E7oFHP3XjydSEp6YWY=
+oddparts.dev/unifi-emu v0.7.0/go.mod h1:dSHr0PQW5n+62niDMFbGZ3JFK/vAHL/Hy7ZfQzvzw/o=
